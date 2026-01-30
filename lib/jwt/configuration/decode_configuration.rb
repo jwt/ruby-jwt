@@ -26,8 +26,6 @@ module JWT
       #   @return [Array<String>] the list of required claims.
       # @!attribute [rw] enforce_hmac_key_length
       #   @return [Boolean] whether to enforce minimum HMAC key lengths. false disables validation (default).
-      # @!attribute [rw] allow_duplicate_keys
-      #   @return [Boolean] whether to allow duplicate keys in JWT header and payload.
 
       attr_accessor :verify_expiration,
                     :verify_not_before,
@@ -39,8 +37,7 @@ module JWT
                     :leeway,
                     :algorithms,
                     :required_claims,
-                    :enforce_hmac_key_length,
-                    :allow_duplicate_keys
+                    :enforce_hmac_key_length
 
       # Initializes a new DecodeConfiguration instance with default settings.
       def initialize
@@ -55,7 +52,6 @@ module JWT
         @algorithms = ['HS256']
         @required_claims = []
         @enforce_hmac_key_length = false
-        @allow_duplicate_keys = true
       end
 
       # @api private
@@ -71,8 +67,7 @@ module JWT
           leeway: leeway,
           algorithms: algorithms,
           required_claims: required_claims,
-          enforce_hmac_key_length: enforce_hmac_key_length,
-          allow_duplicate_keys: allow_duplicate_keys
+          enforce_hmac_key_length: enforce_hmac_key_length
         }
       end
     end
