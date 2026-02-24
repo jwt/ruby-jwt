@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-**Features:**
-
-- Implements Nested JWT functionality as defined in RFC 7519 Section 5.2, 7.1, 7.2, and Appendix A.2. [#712](https://github.com/jwt/ruby-jwt/pull/712) ([@ydah](https://github.com/ydah))
-
 ## [3.3.2](https://github.com/jwt/ruby-jwt/compare/v3.3.1...v3.3.2) (2026-11-28)
 
 

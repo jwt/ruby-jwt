@@ -330,7 +330,7 @@ encoded_token.payload # => {"data"=>"test"}
 
 ## Nested JWT
 
-A Nested JWT is a JWT that is used as the payload of another JWT, as defined in RFC 7519 Section 5.2. This allows for multiple layers of signing.
+A Nested JWT is a JWT that is used as the payload of another JWT, as defined in RFC 7519 Section 5.2. This API supports signed JWS layers.
 
 ### Creating a Nested JWT
 
@@ -342,19 +342,16 @@ inner_jwt = JWT.encode(inner_payload, inner_key, 'HS256')
 
 # Wrap it in an outer JWT with a different key/algorithm
 outer_key = OpenSSL::PKey::RSA.generate(2048)
-nested_jwt = JWT::NestedToken.sign(
-  inner_jwt,
-  algorithm: 'RS256',
-  key: outer_key
-)
+nested = JWT::NestedToken.new(inner_jwt)
+nested.sign!(algorithm: 'RS256', key: outer_key)
+nested_jwt = nested.jwt
 ```
 
 ### Decoding a Nested JWT
 
 ```ruby
 # Decode and verify all nesting levels
-tokens = JWT::NestedToken.decode(
-  nested_jwt,
+tokens = JWT::EncodedNestedToken.new(nested_jwt).verify!(
   keys: [
     { algorithm: 'RS256', key: outer_key.public_key },
     { algorithm: 'HS256', key: inner_key }
@@ -365,24 +362,12 @@ inner_payload = tokens.last.payload
 # => { 'user_id' => 123, 'role' => 'admin' }
 ```
 
-### Using JWT::Token.wrap
-
-You can also use `JWT::Token.wrap` to create nested tokens:
-
-```ruby
-inner = JWT::Token.new(payload: { sub: 'user' })
-inner.sign!(algorithm: 'HS256', key: 'inner_secret')
-
-outer = JWT::Token.wrap(inner)
-outer.sign!(algorithm: 'RS256', key: rsa_private_key)
-
-nested_jwt = outer.jwt
-```
-
 ### Checking for Nested JWTs
 
+`inner_token` and `unwrap_all` return tokens for inspection. Use `verify!` to authenticate each layer and check the innermost claims. The default maximum depth is 10 layers, including the innermost JWT. Pass `max_depth:` to change this limit.
+
 ```ruby
-token = JWT::EncodedToken.new(nested_jwt)
+token = JWT::EncodedNestedToken.new(nested_jwt)
 token.nested?     # => true
 token.inner_token # => JWT::EncodedToken of the inner JWT
 token.unwrap_all  # => [outer_token, inner_token]
