@@ -48,27 +48,32 @@ module JWT
       # @api private
       def create_verifiers(algorithms:, keys:, preferred_algorithm:)
         jwks, other_keys = keys.partition { |key| key.is_a?(JWK::KeyBase) }
+        usable_jwks = jwks.select { |jwk| jwk_supports_algorithms?(jwk, algorithms) }
 
-        validate_jwk_algorithms!(jwks, algorithms, VerificationKeyError)
+        validate_jwk_algorithms!(jwks, algorithms, VerificationKeyError) if usable_jwks.empty? && other_keys.empty?
 
-        jwks + resolve_and_sort(algorithms: algorithms,
-                                preferred_algorithm: preferred_algorithm)
-               .map { |jwa| VerifierContext.new(jwa: jwa, keys: other_keys) }
+        usable_jwks + resolve_and_sort(algorithms: algorithms,
+                                       preferred_algorithm: preferred_algorithm)
+                      .map { |jwa| VerifierContext.new(jwa: jwa, keys: other_keys) }
       end
 
       # @api private
       def validate_jwk_algorithms!(jwks, algorithms, error_class)
-        algorithms = Array(algorithms).map { |alg| alg.is_a?(SigningAlgorithm) ? alg.alg : alg }
+        return if Array(jwks).all? { |jwk| jwk_supports_algorithms?(jwk, algorithms) }
 
-        return if algorithms.empty?
+        raise error_class, "Provided JWKs do not support one of the specified algorithms: #{algorithm_names(algorithms).compact.join(', ')}"
+      end
 
-        return if Array(jwks).all? do |jwk|
-          algorithms.any? do |alg|
-            jwk.jwa.valid_alg?(alg)
-          end
-        end
+      # @api private
+      def jwk_supports_algorithms?(jwk, algorithms)
+        names = algorithm_names(algorithms)
 
-        raise error_class, "Provided JWKs do not support one of the specified algorithms: #{algorithms.join(', ')}"
+        names.empty? || names.any? { |name| jwk.jwa.valid_alg?(name) }
+      end
+
+      # @api private
+      def algorithm_names(algorithms)
+        Array(algorithms).map { |alg| alg.is_a?(SigningAlgorithm) ? alg.alg : alg.to_s }
       end
     end
   end

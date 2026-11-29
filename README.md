@@ -162,6 +162,8 @@ When encoding or decoding a token, you can pass in a custom object through the `
 
 For customization options check the details from `JWT::JWA::SigningAlgorithm`.
 
+A JWK always signs and verifies with its own algorithm. When the key is a JWK, a custom algorithm only selects the JWKs whose `alg` has the same name, and its `sign` and `verify` methods are not called. To use the custom implementation, pass the key itself, for example `jwk.signing_key` or `jwk.verify_key`.
+
 ```ruby
 module CustomHS512Algorithm
   extend JWT::JWA::SigningAlgorithm

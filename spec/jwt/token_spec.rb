@@ -46,6 +46,14 @@ RSpec.describe JWT::Token do
         end
       end
 
+      context 'with algorithm provided as a Symbol in sign call' do
+        it 'signs the token' do
+          token.sign!(algorithm: :RS256, key: jwk)
+
+          expect(JWT::EncodedToken.new(token.jwt).valid_signature?(algorithm: 'RS256', key: jwk.verify_key)).to be(true)
+        end
+      end
+
       context 'with algorithm provided as a JWA object in sign call' do
         it 'signs the token' do
           token.sign!(algorithm: JWT::JWA.resolve('RS256'), key: jwk)
