@@ -58,7 +58,7 @@ module JWT
 
       # @api private
       def validate_jwk_algorithms!(jwks, algorithms, error_class)
-        algorithms = Array(algorithms)
+        algorithms = Array(algorithms).map { |alg| alg.is_a?(SigningAlgorithm) ? alg.alg : alg }
 
         return if algorithms.empty?
 

@@ -300,6 +300,39 @@ RSpec.describe JWT do
       end
     end
 
+    context 'when a JWK is given as the key' do
+      let(:payload) { { 'data' => 'data' } }
+      let(:jwk) { JWT::JWK.new(test_pkey('rsa-2048-private.pem'), alg: 'RS256') }
+      let(:token) { JWT.encode(payload, jwk.signing_key, 'RS256') }
+
+      it 'verifies the signature with the JWK' do
+        expect(JWT.decode(token, jwk, true, { algorithm: 'RS256' })).to eq([payload, { 'alg' => 'RS256' }])
+      end
+
+      it 'verifies the signature with the JWK when several algorithms are allowed' do
+        expect(JWT.decode(token, jwk, true, { algorithms: %w[RS256 RS512] }).first).to eq(payload)
+      end
+
+      it 'verifies the signature with a JWK returned by the key finder' do
+        expect(JWT.decode(token, nil, true, { algorithm: 'RS256' }) { jwk }.first).to eq(payload)
+      end
+
+      it 'verifies the signature with an EC JWK without an alg' do
+        ec_jwk = JWT::JWK.new(test_pkey('ec256-private.pem'))
+        es256_token = JWT.encode(payload, ec_jwk.signing_key, 'ES256')
+
+        expect(JWT.decode(es256_token, ec_jwk, true, { algorithm: 'ES256' }).first).to eq(payload)
+      end
+
+      it 'names the algorithms when the JWK is for another algorithm' do
+        rs512_jwk = JWT::JWK.new(test_pkey('rsa-2048-private.pem'), alg: 'RS512')
+
+        expect do
+          JWT.decode(token, rs512_jwk, true, { algorithm: 'RS256' })
+        end.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS256')
+      end
+    end
+
     context 'when a public key in PEM is one of the keys and HMAC is allowed' do
       let(:rsa_key) { test_pkey('rsa-2048-private.pem') }
       let(:public_pem) { rsa_key.public_key.to_pem }
