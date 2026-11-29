@@ -80,6 +80,14 @@ RSpec.describe JWT::JWA::Rsa do
         end.to output(/\[DEPRECATION WARNING\] Verifying with RSA keys shorter than 2048 bits is deprecated/).to_stderr
       end
 
+      it 'prints no warning for a key shorter than 2048 bits when the signature does not verify' do
+        short_key = OpenSSL::PKey::RSA.generate(1024)
+
+        expect do
+          expect(rsa_instance.verify(data: data, signature: 'invalid_signature', verification_key: short_key.public_key)).to be(false)
+        end.not_to output.to_stderr
+      end
+
       it 'prints no warning for a 2048-bit key' do
         expect { rsa_instance.verify(data: data, signature: signature, verification_key: rsa_key) }.not_to output.to_stderr
       end

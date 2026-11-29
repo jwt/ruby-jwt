@@ -25,14 +25,9 @@ module JWT
       def verify(data:, signature:, verification_key:)
         raise_verify_error!("The given key is a #{verification_key.class}. It has to be an OpenSSL::PKey::RSA instance") unless verification_key.is_a?(::OpenSSL::PKey::RSA)
 
-        Deprecations.warning(SHORT_KEY_WARNING) if verification_key.n.num_bits < 2048
-
-        return true if verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :digest, mgf1_hash: digest_algorithm)
-        return false unless verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :auto, mgf1_hash: digest_algorithm)
-
-        Deprecations.warning("#{alg} signatures with a salt that is not as long as the hash are deprecated and will be rejected in the next " \
-                             'major version of ruby-jwt.')
-        true
+        verify_pss(verification_key, signature, data).tap do |valid|
+          Deprecations.warning(SHORT_KEY_WARNING) if valid && verification_key.n.num_bits < 2048
+        end
       rescue OpenSSL::PKey::PKeyError
         raise JWT::VerificationError, 'Signature verification raised'
       end
@@ -44,6 +39,15 @@ module JWT
       private
 
       attr_reader :digest_algorithm
+
+      def verify_pss(verification_key, signature, data)
+        return true if verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :digest, mgf1_hash: digest_algorithm)
+        return false unless verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :auto, mgf1_hash: digest_algorithm)
+
+        Deprecations.warning("#{alg} signatures with a salt that is not as long as the hash are deprecated and will be rejected in the next " \
+                             'major version of ruby-jwt.')
+        true
+      end
     end
   end
 end

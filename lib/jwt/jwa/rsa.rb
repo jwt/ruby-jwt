@@ -25,9 +25,9 @@ module JWT
       def verify(data:, signature:, verification_key:)
         raise_verify_error!("The given key is a #{verification_key.class}. It has to be an OpenSSL::PKey::RSA instance") unless verification_key.is_a?(::OpenSSL::PKey::RSA)
 
-        Deprecations.warning(SHORT_KEY_WARNING) if verification_key.n.num_bits < 2048
-
-        verification_key.verify(OpenSSL::Digest.new(digest), signature, data)
+        verification_key.verify(OpenSSL::Digest.new(digest), signature, data).tap do |valid|
+          Deprecations.warning(SHORT_KEY_WARNING) if valid && verification_key.n.num_bits < 2048
+        end
       rescue OpenSSL::PKey::PKeyError
         raise JWT::VerificationError, 'Signature verification raised'
       end

@@ -26,6 +26,7 @@ module JWT
 
       def sign(data:, signing_key:)
         validate_key!(signing_key) { |message| raise_sign_error!(message) }
+        warn_about_short_key(signing_key)
 
         OpenSSL::HMAC.digest(digest.new, signing_key, data)
       end
@@ -33,7 +34,9 @@ module JWT
       def verify(data:, signature:, verification_key:)
         validate_key!(verification_key) { |message| raise_verify_error!(message) }
 
-        SecurityUtils.secure_compare(signature, OpenSSL::HMAC.digest(digest.new, verification_key, data))
+        SecurityUtils.secure_compare(signature, OpenSSL::HMAC.digest(digest.new, verification_key, data)).tap do |valid|
+          warn_about_short_key(verification_key) if valid
+        end
       end
 
       register_algorithm(new('HS256', OpenSSL::Digest::SHA256))
@@ -51,13 +54,22 @@ module JWT
         yield 'HMAC key cannot be empty' if key.empty?
         yield 'HMAC key cannot be a public key or certificate' if public_key_material?(key)
 
-        min_length = MIN_KEY_LENGTHS[alg]
-        return unless min_length && key.bytesize < min_length
+        yield "HMAC key must be at least #{min_key_length} bytes for #{alg} algorithm" if JWT.configuration.decode.enforce_hmac_key_length && short_key?(key)
+      end
 
-        yield "HMAC key must be at least #{min_length} bytes for #{alg} algorithm" if JWT.configuration.decode.enforce_hmac_key_length
+      def warn_about_short_key(key)
+        return unless short_key?(key)
 
-        Deprecations.warning("HMAC keys shorter than #{min_length} bytes for #{alg} are deprecated and will be rejected in the next " \
+        Deprecations.warning("HMAC keys shorter than #{min_key_length} bytes for #{alg} are deprecated and will be rejected in the next " \
                              'major version of ruby-jwt. Set JWT.configuration.decode.enforce_hmac_key_length = true to reject them now.')
+      end
+
+      def short_key?(key)
+        key.bytesize < min_key_length
+      end
+
+      def min_key_length
+        MIN_KEY_LENGTHS.fetch(alg) { digest.new.digest_length }
       end
 
       def public_key_material?(key)

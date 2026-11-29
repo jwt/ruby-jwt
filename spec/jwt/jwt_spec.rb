@@ -854,6 +854,56 @@ RSpec.describe JWT do
 
         expect { JWT.decode(token, hmac_secret, true, algorithm: 'hs256') }.not_to output.to_stderr
       end
+
+      it 'prints a deprecation warning when the key is a JWK' do
+        jwk = JWT::JWK.new(hmac_secret, alg: 'HS256')
+
+        expect do
+          expect(JWT::EncodedToken.new(lowercase_alg_token).valid_signature?(algorithm: 'HS256', key: jwk)).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] The alg header hs256 only matches HS256 when the case is ignored/).to_stderr
+      end
+
+      it 'prints no warning when the alg header names another allowed algorithm' do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HS512"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: %w[HS256 HS512], key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning when a custom algorithm accepts another name for itself' do
+        aliased_hs256 = Module.new do
+          extend JWT::JWA::SigningAlgorithm
+
+          def self.alg
+            'HS256'
+          end
+
+          def self.valid_alg?(name)
+            %w[HS256 HMAC-SHA256].include?(name)
+          end
+
+          def self.verify(data:, signature:, verification_key:)
+            signature == OpenSSL::HMAC.digest('SHA256', verification_key, data)
+          end
+        end
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HMAC-SHA256"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: aliased_hs256, key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning for a forged token that names an algorithm the key is too short for' do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HS512"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        forged_token = "#{signing_input}.#{JWT::Base64.url_encode('x' * 64)}"
+
+        expect do
+          expect { JWT.decode(forged_token, hmac_secret, true, algorithms: %w[HS256 HS512]) }.to raise_error(JWT::VerificationError)
+        end.not_to output.to_stderr
+      end
     end
   end
 

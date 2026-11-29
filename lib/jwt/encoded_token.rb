@@ -221,7 +221,7 @@ module JWT
 
     def warn_about_alg_case(jwa)
       alg = header['alg']
-      return if !alg.is_a?(String) || jwa.alg == alg || !jwa.valid_alg?(alg)
+      return unless alg.is_a?(String) && jwa.alg.is_a?(String) && jwa.alg != alg && jwa.alg.casecmp?(alg)
 
       Deprecations.warning("The alg header #{alg} only matches #{jwa.alg} when the case is ignored. Algorithm names are case-sensitive, " \
                            'and such tokens will be rejected in the next major version of ruby-jwt.')
