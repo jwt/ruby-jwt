@@ -328,27 +328,19 @@ encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 encoded_token.payload # => {"data"=>"test"}
 ```
 
-## Duplicate Claim Name Detection
+## Duplicate JSON keys
 
-RFC 7519 Section 4 specifies that claim names within a JWT Claims Set MUST be unique. By default, ruby-jwt follows ECMAScript 5.1 behavior and uses the last value for duplicate keys. You can enable strict duplicate key detection to reject JWTs with duplicate claim names using the `EncodedToken` API.
-
-### Using EncodedToken API
+Configure duplicate key handling for token headers and payloads at application startup:
 
 ```ruby
-# Enable strict duplicate key detection
-token = JWT::EncodedToken.new(jwt_string)
-token.raise_on_duplicate_keys!
-
-begin
-  token.verify_signature!(algorithm: 'HS256', key: secret)
-  token.verify_claims!
-  token.payload
-rescue JWT::DuplicateKeyError => e
-  puts "Duplicate key detected: #{e.message}"
-end
+JWT.configuration.decode.allow_duplicate_json_keys = false
 ```
 
-This is recommended for security-sensitive applications to prevent attacks that exploit different systems reading different values from the same JWT.
+- `nil` (default) follows the installed json gem. json 2.x uses the last value, and json 3.x rejects duplicates.
+- `true` accepts duplicates and uses the last value.
+- `false` rejects duplicates with `JWT::DuplicateKeyError`, a subclass of `JWT::MalformedTokenError`.
+
+Strict mode requires json 2.13.0, 2.13.1, a patched 2.15.x (2.15.2.1+), 2.17.x (2.17.1.2+), 2.18.x (2.18.3+), or 2.19.2 or later. Setting it on an unsupported version raises `JWT::UnsupportedJSONVersion`.
 
 ## Claims
 

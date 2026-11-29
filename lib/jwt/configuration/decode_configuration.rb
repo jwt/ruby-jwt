@@ -39,6 +39,16 @@ module JWT
                     :required_claims,
                     :enforce_hmac_key_length
 
+      # nil delegates duplicate key handling to the installed json gem.
+      attr_reader :allow_duplicate_json_keys
+
+      def allow_duplicate_json_keys=(value)
+        raise ArgumentError, 'allow_duplicate_json_keys must be nil, true, or false' unless [nil, true, false].include?(value)
+        raise JWT::UnsupportedJSONVersion, 'Upgrade json to 2.19.2 or later for strict duplicate key detection' if value == false && !JWT::JSON.supports_duplicate_key_detection?
+
+        @allow_duplicate_json_keys = value
+      end
+
       # Initializes a new DecodeConfiguration instance with default settings.
       def initialize
         @verify_expiration = true
