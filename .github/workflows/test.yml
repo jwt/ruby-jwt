@@ -70,10 +70,6 @@ jobs:
             gemfile: gemfiles/openssl.gemfile
             experimental: false
           - os: ubuntu-latest
-            ruby: "2.5"
-            gemfile: gemfiles/openssl.gemfile
-            experimental: false
-          - os: ubuntu-latest
             ruby: "truffleruby-head"
             gemfile: "gemfiles/standalone.gemfile"
             experimental: true
