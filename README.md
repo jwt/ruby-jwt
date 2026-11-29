@@ -622,14 +622,17 @@ JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS2
 The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
 
 ```ruby
+encoded_token = JWT::EncodedToken.new(token)
+encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
+
 # Rejects every extension except b64
-JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+encoded_token.verify_claims!(:exp, known_crit: [])
 
 # Also accepts the extensions your application understands
-JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: ['urn:example:my-extension'] })
-
 encoded_token.verify_claims!(:exp, known_crit: ['urn:example:my-extension'])
 ```
+
+`JWT.decode` takes the same `known_crit` option.
 
 ### X.509 certificates in x5c header
 
