@@ -827,6 +827,34 @@ RSpec.describe JWT do
         JWT.encode(payload, '', 'xyz')
       end.to raise_error(JWT::EncodeError)
     end
+
+    context 'when deprecation warnings are printed' do
+      let(:hmac_secret) { 'a' * 32 }
+      let(:lowercase_alg_token) do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"hs256"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+      end
+
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      it 'decodes a token whose alg header is in another case and prints a deprecation warning' do
+        expect do
+          expect(JWT.decode(lowercase_alg_token, hmac_secret, true, algorithm: 'HS256')).to eq([payload, { 'alg' => 'hs256' }])
+        end.to output(/\[DEPRECATION WARNING\] The alg header hs256 only matches HS256 when the case is ignored/).to_stderr
+      end
+
+      it 'prints no warning when the signature does not verify' do
+        expect do
+          expect { JWT.decode(lowercase_alg_token, 'b' * 32, true, algorithm: 'HS256') }.to raise_error(JWT::VerificationError)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning when only the given algorithm is in another case' do
+        token = JWT.encode(payload, hmac_secret, 'HS256')
+
+        expect { JWT.decode(token, hmac_secret, true, algorithm: 'hs256') }.not_to output.to_stderr
+      end
+    end
   end
 
   describe '::JWT.decode with verify_iat parameter' do

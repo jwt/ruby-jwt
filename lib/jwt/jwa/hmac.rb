@@ -51,10 +51,13 @@ module JWT
         yield 'HMAC key cannot be empty' if key.empty?
         yield 'HMAC key cannot be a public key or certificate' if public_key_material?(key)
 
-        return unless JWT.configuration.decode.enforce_hmac_key_length
-
         min_length = MIN_KEY_LENGTHS[alg]
-        yield "HMAC key must be at least #{min_length} bytes for #{alg} algorithm" if key.bytesize < min_length
+        return unless min_length && key.bytesize < min_length
+
+        yield "HMAC key must be at least #{min_length} bytes for #{alg} algorithm" if JWT.configuration.decode.enforce_hmac_key_length
+
+        Deprecations.warning("HMAC keys shorter than #{min_length} bytes for #{alg} are deprecated and will be rejected in the next " \
+                             'major version of ruby-jwt. Set JWT.configuration.decode.enforce_hmac_key_length = true to reject them now.')
       end
 
       def public_key_material?(key)

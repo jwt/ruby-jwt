@@ -167,10 +167,7 @@ module JWT
 
       raise JWT::VerificationError, 'No algorithm provided' if verifiers.empty?
 
-      valid = verifiers.any? do |jwa|
-        jwa.verify(data: signing_input, signature: signature)
-      end
-      valid.tap { |verified| @signature_verified = verified }
+      @signature_verified = verified_by_any?(verifiers)
     end
 
     # Verifies the claims of the token.
@@ -214,6 +211,20 @@ module JWT
       algorithms = Array(algorithms).map { |algorithm| JWA.resolve(algorithm) }
 
       algorithms.empty? || algorithms.any? { |algorithm| algorithm == JWA::Unsupported || algorithm.valid_alg?(header['alg']) }
+    end
+
+    def verified_by_any?(verifiers)
+      verifier = verifiers.find { |jwa| jwa.verify(data: signing_input, signature: signature) }
+      warn_about_alg_case(verifier.jwa) if verifier
+      !verifier.nil?
+    end
+
+    def warn_about_alg_case(jwa)
+      alg = header['alg']
+      return if !alg.is_a?(String) || jwa.alg == alg || !jwa.valid_alg?(alg)
+
+      Deprecations.warning("The alg header #{alg} only matches #{jwa.alg} when the case is ignored. Algorithm names are case-sensitive, " \
+                           'and such tokens will be rejected in the next major version of ruby-jwt.')
     end
 
     def claims_options(options)
