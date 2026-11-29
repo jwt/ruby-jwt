@@ -25,11 +25,14 @@ module JWT
     # Initializes a new EncodedToken instance.
     #
     # @param jwt [String] the encoded JWT token.
+    # @param strict_base64url [Boolean] whether to reject a header, payload or signature that isn't unpadded base64url, as RFC 7515 requires.
+    #   By default `=` padding and the `+` and `/` characters are accepted.
     # @raise [ArgumentError] if the provided JWT is not a String.
-    def initialize(jwt)
+    def initialize(jwt, strict_base64url: false)
       raise ArgumentError, 'Provided JWT must be a String' unless jwt.is_a?(String)
 
       @jwt = jwt
+      @strict_base64url = strict_base64url
       @signature_verified = false
       @claims_verified    = false
 
@@ -242,7 +245,7 @@ module JWT
     end
 
     def decode_segment(segment)
-      ::JWT::Base64.url_decode(segment || '', strict: JWT.configuration.decode.strict_base64url)
+      ::JWT::Base64.url_decode(segment || '', strict: @strict_base64url)
     end
 
     def parse(segment)

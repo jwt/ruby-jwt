@@ -330,6 +330,19 @@ encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 encoded_token.payload # => {"data"=>"test"}
 ```
 
+### Strict base64url
+
+[RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url, create the `JWT::EncodedToken` with `strict_base64url: true`:
+
+```ruby
+encoded_token = JWT::EncodedToken.new("#{token.jwt}=", strict_base64url: true)
+encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret) # raises JWT::Base64DecodeError
+```
+
+This applies to the header and the payload, and to the signature when it is verified. JWK values and `x5c` certificates are decoded as before.
+
+It doesn't make the token string unique, because an ECDSA signature can be written in a second valid form. To block or revoke tokens, use the `jti` claim instead of the token string.
+
 ## Claims
 
 JSON Web Token defines some reserved claim names and defines how they should be
@@ -637,21 +650,6 @@ rescue JWT::TokenError
   # Handle error, e.g. x5c header certificate revoked or expired
 end
 ```
-
-### Strict base64url
-
-[RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url:
-
-```ruby
-JWT.configuration.decode.strict_base64url = true
-
-JWT.decode("#{token}=", hmac_secret, true, { algorithm: 'HS256' })
-# => raises JWT::Base64DecodeError
-```
-
-This applies to the header, payload and signature of a token, for `JWT.decode` and `JWT::EncodedToken`. JWK values and `x5c` certificates are decoded as before.
-
-It doesn't make the token string unique, because an ECDSA signature can be written in a second valid form. To block or revoke tokens, use the `jti` claim instead of the token string.
 
 ## JSON Web Key (JWK)
 

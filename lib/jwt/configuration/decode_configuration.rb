@@ -26,8 +26,6 @@ module JWT
       #   @return [Array<String>] the list of required claims.
       # @!attribute [rw] enforce_hmac_key_length
       #   @return [Boolean] whether to enforce minimum HMAC key lengths. false disables validation (default).
-      # @!attribute [rw] strict_base64url
-      #   @return [Boolean] whether to reject token segments with padding or the `+` and `/` characters. false accepts them (default).
 
       attr_accessor :verify_expiration,
                     :verify_not_before,
@@ -39,8 +37,7 @@ module JWT
                     :leeway,
                     :algorithms,
                     :required_claims,
-                    :enforce_hmac_key_length,
-                    :strict_base64url
+                    :enforce_hmac_key_length
 
       # Initializes a new DecodeConfiguration instance with default settings.
       def initialize
@@ -55,7 +52,6 @@ module JWT
         @algorithms = ['HS256']
         @required_claims = []
         @enforce_hmac_key_length = false
-        @strict_base64url = false
       end
 
       # @api private

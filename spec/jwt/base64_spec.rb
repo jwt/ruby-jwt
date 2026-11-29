@@ -17,7 +17,7 @@ RSpec.describe JWT::Base64 do
 
       ['Pz8=', 'Pz8/', 'Pz8+', "Pz8_\n"].each do |encoded|
         it "rejects #{encoded.inspect}" do
-          expect { described_class.url_decode(encoded, strict: true) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64url encoding')
+          expect { described_class.url_decode(encoded, strict: true) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
         end
       end
 
