@@ -361,6 +361,16 @@ RSpec.describe JWT do
         it 'verifies the signature with a plain key given next to the JWK' do
           expect(JWT.decode(token, [es256_jwk, test_pkey('rsa-2048-public.pem')], true, { algorithm: 'RS256' }).first).to eq(payload)
         end
+
+        it 'does not verify the signature with a JWK for an algorithm that is not allowed' do
+          es256_signed_token = JWT::Token.new(payload: payload, header: { 'alg' => 'RS256' })
+                                         .tap { |t| t.sign!(algorithm: 'ES256', key: es256_jwk.signing_key) }
+                                         .jwt
+
+          expect do
+            JWT.decode(es256_signed_token, [es256_jwk, jwk], true, { algorithm: 'RS256' })
+          end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+        end
       end
     end
 

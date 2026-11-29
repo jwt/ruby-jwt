@@ -500,10 +500,10 @@ RSpec.describe JWT::EncodedToken do
       end
 
       context 'with an unsupported algorithm among algorithms not supported by key provided' do
-        it 'raises JWT::VerificationKeyError naming the supported algorithms' do
+        it 'raises JWT::VerificationKeyError naming every algorithm' do
           algorithms = [JWT::JWA.resolve('unknown'), 'RS512']
 
-          expect { token.verify_signature!(algorithm: algorithms, key: jwk) }.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS512')
+          expect { token.verify_signature!(algorithm: algorithms, key: jwk) }.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: JWT::JWA::Unsupported, RS512')
         end
       end
 

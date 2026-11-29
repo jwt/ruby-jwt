@@ -61,7 +61,9 @@ module JWT
       def validate_jwk_algorithms!(jwks, algorithms, error_class)
         return if Array(jwks).all? { |jwk| jwk_supports_algorithms?(jwk, algorithms) }
 
-        raise error_class, "Provided JWKs do not support one of the specified algorithms: #{algorithm_names(algorithms).compact.join(', ')}"
+        labels = Array(algorithms).map { |alg| (alg.alg if alg.is_a?(SigningAlgorithm)) || alg.to_s }
+
+        raise error_class, "Provided JWKs do not support one of the specified algorithms: #{labels.join(', ')}"
       end
 
       # @api private
