@@ -922,6 +922,57 @@ RSpec.describe JWT do
     end
   end
 
+  context 'when strict_base64url is enabled' do
+    let(:hmac_secret) { 'a' * 32 }
+    let(:token) do
+      (0..100).lazy.map { |n| JWT.encode(payload.merge('n' => n), hmac_secret, 'HS256') }
+              .find { |candidate| candidate.split('.').last.match?(/[-_]/) && (candidate.split('.').last.length % 4).nonzero? }
+    end
+    let(:padded_everywhere) do
+      encode = ->(data) { Base64.urlsafe_encode64(data) }
+      signing_input = "#{encode.call('{"alg":"HS256"}')}.#{encode.call(JWT::JSON.generate(payload))}"
+      "#{signing_input}.#{encode.call(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+    end
+
+    before { JWT.configuration.decode.strict_base64url = true }
+
+    it 'decodes a token written in unpadded base64url' do
+      expect(JWT.decode(token, hmac_secret, true, algorithm: 'HS256').first).to include(payload)
+    end
+
+    {
+      'a padded signature' => ->(token) { "#{token}#{'=' * (-token.split('.').last.length % 4)}" },
+      'a signature in the standard alphabet' => ->(token) { token.sub(/[^.]+\z/) { |signature| signature.tr('-_', '+/') } }
+    }.each do |description, rewrite|
+      it "rejects #{description}" do
+        rewritten = rewrite.call(token)
+        JWT.configuration.decode.strict_base64url = false
+        expect(JWT.decode(rewritten, hmac_secret, true, algorithm: 'HS256').first).to include(payload)
+
+        JWT.configuration.decode.strict_base64url = true
+        expect { JWT.decode(rewritten, hmac_secret, true, algorithm: 'HS256') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64url encoding')
+      end
+    end
+
+    it 'rejects a token padded in every part' do
+      expect do
+        JWT.decode(padded_everywhere, hmac_secret, true, algorithm: 'HS256')
+      end.to raise_error(JWT::Base64DecodeError, 'Invalid base64url encoding')
+    end
+
+    it 'accepts a token padded in every part when disabled' do
+      JWT.configuration.decode.strict_base64url = false
+
+      expect(JWT.decode(padded_everywhere, hmac_secret, true, algorithm: 'HS256')).to eq([payload, { 'alg' => 'HS256' }])
+    end
+
+    it 'does not apply to JWK values' do
+      jwk = JWT::JWK.import({ kty: 'oct', k: Base64.urlsafe_encode64(hmac_secret), alg: 'HS256' })
+
+      expect(JWT.decode(token, jwk, true, algorithm: 'HS256').first).to include(payload)
+    end
+  end
+
   context 'when token ends with a newline char and strict_decoding enabled' do
     let(:token) { "#{JWT.encode(payload, 'secret', 'HS256')}\n" }
     before do

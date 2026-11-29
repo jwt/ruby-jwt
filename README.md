@@ -638,6 +638,21 @@ rescue JWT::TokenError
 end
 ```
 
+### Strict base64url
+
+[RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url:
+
+```ruby
+JWT.configuration.decode.strict_base64url = true
+
+JWT.decode("#{token}=", hmac_secret, true, { algorithm: 'HS256' })
+# => raises JWT::Base64DecodeError
+```
+
+This applies to the header, payload and signature of a token, for `JWT.decode` and `JWT::EncodedToken`. JWK values and `x5c` certificates are decoded as before.
+
+It doesn't make the token string unique, because an ECDSA signature can be written in a second valid form. To block or revoke tokens, use the `jti` claim instead of the token string.
+
 ## JSON Web Key (JWK)
 
 JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC and HMAC keys. OKP keys (Ed25519) are supported by the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).

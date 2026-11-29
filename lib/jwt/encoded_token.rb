@@ -40,7 +40,7 @@ module JWT
     #
     # @return [String] the decoded signature.
     def signature
-      @signature ||= ::JWT::Base64.url_decode(encoded_signature || '')
+      @signature ||= decode_segment(encoded_signature)
     end
 
     # Returns the encoded signature of the JWT token.
@@ -238,7 +238,11 @@ module JWT
     end
 
     def parse_and_decode(segment)
-      parse(::JWT::Base64.url_decode(segment || ''))
+      parse(decode_segment(segment))
+    end
+
+    def decode_segment(segment)
+      ::JWT::Base64.url_decode(segment || '', strict: JWT.configuration.decode.strict_base64url)
     end
 
     def parse(segment)

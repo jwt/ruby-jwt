@@ -31,6 +31,24 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when strict_base64url is enabled' do
+      before { JWT.configuration.decode.strict_base64url = true }
+
+      it 'rejects a padded detached payload' do
+        detached = described_class.new(detached_payload_token.jwt)
+        detached.encoded_payload = "#{detached_payload_token.encoded_payload}="
+
+        expect { detached.unverified_payload }.to raise_error(JWT::Base64DecodeError, 'Invalid base64url encoding')
+      end
+
+      it 'does not apply to a payload that is not encoded' do
+        unencoded = described_class.new('eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..signature')
+        unencoded.encoded_payload = '{"foo": "bar"}'
+
+        expect(unencoded.unverified_payload).to eq({ 'foo' => 'bar' })
+      end
+    end
+
     context 'when payload is not encoded and the b64 crit is enabled' do
       subject(:token) { described_class.new(encoded_token) }
       let(:encoded_token) { 'eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..signature' }
