@@ -225,6 +225,7 @@
 </span><span class='comment'>#      {&quot;alg&quot;=&gt;&quot;HS512&quot;} # header
 </span><span class='comment'>#    ]
 </span></code></pre>
+<p>A JWK signs and verifies with the algorithm registered under its <code>alg</code>, or for EC and OKP keys without <code>alg</code>, the one for its curve. A custom algorithm given with a JWK only selects the JWKs whose <code>alg</code> has the same name. Its <code>sign</code> and <code>verify</code> methods are only called if it is registered under that name with <code>JWT::JWA.register_algorithm</code>. To use an unregistered implementation, pass the key itself, for example <code>jwk.signing_key</code> or <code>jwk.verify_key</code>.</p>
 <h3 id="Add_custom_header_fields">Add custom header fields</h3>
 <p>The ruby-jwt gem supports custom <a href="https://tools.ietf.org/html/rfc7519#section-5">header fields</a>.
 To add custom header fields, pass them in the <code>header_fields</code> parameter.</p>
@@ -677,7 +678,7 @@ bundle exec appraisal rake test
 <p>See <a href="LICENSE">LICENSE</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Nov 28 06:22:55 2026 by
+  Generated on Sun Nov 29 10:07:37 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
