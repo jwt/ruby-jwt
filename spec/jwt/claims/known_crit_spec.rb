@@ -12,11 +12,19 @@ RSpec.describe JWT::Claims::KnownCrit do
     end
   end
 
+  context 'when crit is null' do
+    let(:header) { { 'crit' => nil } }
+
+    it 'raises JWT::InvalidCritError' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
+    end
+  end
+
   context 'when crit is not an array' do
     let(:header) { { 'crit' => 'urn:example:ext' } }
 
     it 'raises JWT::InvalidCritError' do
-      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array')
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
     end
   end
 
@@ -38,11 +46,21 @@ RSpec.describe JWT::Claims::KnownCrit do
     end
   end
 
-  context 'when crit lists a value that is not a string' do
-    let(:header) { { 'crit' => [1] } }
+  [[1], [nil], [false], [['b64']], ['b64', {}]].each do |crit|
+    context "when crit is #{crit.inspect}" do
+      let(:header) { { 'crit' => crit } }
 
-    it 'raises JWT::InvalidCritError' do
-      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: 1')
+      it 'raises JWT::InvalidCritError' do
+        expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
+      end
+    end
+  end
+
+  context 'when crit lists an unknown extension more than once' do
+    let(:header) { { 'crit' => %w[urn:example:unknown urn:example:unknown] } }
+
+    it 'names the extension once' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:unknown')
     end
   end
 

@@ -619,7 +619,7 @@ JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS2
 
 ### Critical header parameters
 
-The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only checks `crit` when you give the `known_crit` option. `JWT::InvalidCritError` is raised if `crit` lists anything else. `b64` is always known, because ruby-jwt supports it.
+The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
 
 ```ruby
 # Rejects every extension except b64

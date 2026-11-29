@@ -19,15 +19,16 @@ module JWT
       #
       # @param context [Object] the context containing the JWT header.
       # @param _args [Hash] additional arguments (not used).
-      # @raise [JWT::InvalidCritError] if the crit header is not an array or lists an unknown extension.
+      # @raise [JWT::InvalidCritError] if the crit header is not an array of strings or lists an unknown extension.
       # @return [nil]
       def verify!(context:, **_args)
-        crit = context.header['crit']
-        return if crit.nil?
-        raise(JWT::InvalidCritError, 'Crit header should be an array') unless crit.is_a?(Array)
+        return unless context.header.key?('crit')
 
-        unknown = crit - known_crits
-        raise(JWT::InvalidCritError, "Crit header contains unknown extensions: #{unknown.join(', ')}") if unknown.any?
+        crit = context.header['crit']
+        raise(JWT::InvalidCritError, 'Crit header should be an array of strings') unless crit.is_a?(Array) && crit.all?(String)
+
+        unknown = crit.uniq - known_crits
+        raise(JWT::InvalidCritError, "Crit header contains unknown extensions: #{unknown.join(', ')}") unless unknown.empty?
 
         nil
       end

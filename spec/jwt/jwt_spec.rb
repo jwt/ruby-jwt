@@ -1012,6 +1012,12 @@ RSpec.describe JWT do
       expect { JWT.decode(token, 'wrong secret', true, algorithm: 'HS256', known_crit: []) }.to raise_error(JWT::VerificationError)
     end
 
+    it 'checks the crit header before the payload claims' do
+      expired = JWT.encode(payload.merge('exp' => Time.now.to_i - 10), secret, 'HS256', { crit: ['urn:example:must-understand'] })
+
+      expect { JWT.decode(expired, secret, true, algorithm: 'HS256', known_crit: []) }.to raise_error(JWT::InvalidCritError)
+    end
+
     it 'does not check the crit header when the token is not verified' do
       expect(JWT.decode(token, nil, false, known_crit: []).first).to eq(payload)
     end
