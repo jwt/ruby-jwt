@@ -38,6 +38,7 @@ module JWT
         verify_algo
         set_key
         verify_signature
+        verify_known_crit
         Claims::DecodeVerifier.verify!(token.unverified_payload, @options)
       end
 
@@ -54,6 +55,11 @@ module JWT
       raise JWT::SignatureError, 'No verification key available' unless @key
 
       token.verify_signature!(algorithm: allowed_and_valid_algorithms, key: @key)
+    end
+
+    def verify_known_crit
+      known_crit = @options[:known_crit] || @options['known_crit']
+      token.verify_claims!(known_crit: known_crit) if known_crit
     end
 
     def verify_algo

@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+RSpec.describe JWT::Claims::KnownCrit do
+  subject(:verify!) { described_class.new(known_crits: known_crits).verify!(context: SpecSupport::Token.new(header: header)) }
+
+  let(:known_crits) { [] }
+  let(:header) { {} }
+
+  context 'when the header has no crit' do
+    it 'does not raise an error' do
+      expect(verify!).to eq(nil)
+    end
+  end
+
+  context 'when crit is not an array' do
+    let(:header) { { 'crit' => 'urn:example:ext' } }
+
+    it 'raises JWT::InvalidCritError' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array')
+    end
+  end
+
+  context 'when crit lists only known extensions' do
+    let(:header) { { 'crit' => %w[urn:example:ext1 urn:example:ext2] } }
+    let(:known_crits) { %w[urn:example:ext1 urn:example:ext2 urn:example:ext3] }
+
+    it 'does not raise an error' do
+      expect(verify!).to eq(nil)
+    end
+  end
+
+  context 'when crit lists an unknown extension' do
+    let(:header) { { 'crit' => %w[urn:example:ext1 urn:example:unknown] } }
+    let(:known_crits) { %w[urn:example:ext1] }
+
+    it 'raises JWT::InvalidCritError naming the unknown extension' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:unknown')
+    end
+  end
+
+  context 'when crit lists a value that is not a string' do
+    let(:header) { { 'crit' => [1] } }
+
+    it 'raises JWT::InvalidCritError' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: 1')
+    end
+  end
+
+  context 'when crit lists b64' do
+    let(:header) { { 'crit' => %w[b64] } }
+
+    it 'does not raise an error, because the gem supports b64' do
+      expect(verify!).to eq(nil)
+    end
+  end
+
+  context 'when no extensions are known' do
+    let(:header) { { 'crit' => %w[b64 urn:example:ext] } }
+
+    it 'rejects every extension except b64' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:ext')
+    end
+  end
+
+  context 'when the known extensions are given as symbols' do
+    let(:header) { { 'crit' => %w[ext] } }
+    let(:known_crits) { [:ext] }
+
+    it 'does not raise an error' do
+      expect(verify!).to eq(nil)
+    end
+  end
+end

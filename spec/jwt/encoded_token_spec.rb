@@ -530,6 +530,25 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when known_crit is passed' do
+      let(:header) { { 'crit' => ['urn:example:ext'], 'urn:example:ext' => true } }
+
+      it 'accepts a crit header that lists only known extensions' do
+        token.verify_signature!(algorithm: 'HS256', key: 'secret')
+
+        expect { token.verify_claims!(:exp, known_crit: ['urn:example:ext']) }.not_to raise_error
+        expect(token.payload).to eq(payload)
+      end
+
+      it 'rejects a crit header that lists an unknown extension' do
+        expect { token.verify_claims!(:exp, known_crit: []) }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:ext')
+      end
+
+      it 'reports the unknown extension as a claim error' do
+        expect(token.claim_errors(known_crit: []).map(&:message)).to eq(['Crit header contains unknown extensions: urn:example:ext'])
+      end
+    end
+
     context 'exp claim' do
       let(:payload) { { 'exp' => Time.now.to_i - 10, 'pay' => 'load' } }
 

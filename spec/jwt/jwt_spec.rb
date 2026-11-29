@@ -987,6 +987,36 @@ RSpec.describe JWT do
     end
   end
 
+  context 'when the crit header lists an extension' do
+    let(:token) { JWT.encode(payload, secret, 'HS256', { crit: ['urn:example:must-understand'], 'urn:example:must-understand' => true }) }
+
+    it 'decodes the token when known_crit is not given' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256').first).to eq(payload)
+    end
+
+    it 'decodes the token when known_crit lists the extension' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: ['urn:example:must-understand']).first).to eq(payload)
+    end
+
+    it 'raises JWT::InvalidCritError when known_crit does not list the extension' do
+      expect do
+        JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: [])
+      end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
+    end
+
+    it 'accepts known_crit as a string key' do
+      expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'known_crit' => []) }.to raise_error(JWT::InvalidCritError)
+    end
+
+    it 'checks the signature before the crit header' do
+      expect { JWT.decode(token, 'wrong secret', true, algorithm: 'HS256', known_crit: []) }.to raise_error(JWT::VerificationError)
+    end
+
+    it 'does not check the crit header when the token is not verified' do
+      expect(JWT.decode(token, nil, false, known_crit: []).first).to eq(payload)
+    end
+  end
+
   context 'when token is missing the alg header' do
     let(:token) { 'e30.eyJ1c2VyX2lkIjoic29tZUB1c2VyLnRsZCJ9.DIKUOt1lwwzWSPBf508IYqk0KzC2PL97OZc6pECzE1I' }
 
