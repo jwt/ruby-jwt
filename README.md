@@ -335,8 +335,12 @@ encoded_token.payload # => {"data"=>"test"}
 [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url, create the `JWT::EncodedToken` with `strict_base64url: true`:
 
 ```ruby
-encoded_token = JWT::EncodedToken.new("#{token.jwt}=", strict_base64url: true)
-encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret) # raises JWT::Base64DecodeError
+token = JWT::Token.new(payload: { data: 'test' })
+token.sign!(algorithm: 'HS256', key: hmac_secret)
+padded_jwt = "#{token.jwt}="
+
+JWT::EncodedToken.new(padded_jwt).verify_signature!(algorithm: 'HS256', key: hmac_secret) # accepted
+JWT::EncodedToken.new(padded_jwt, strict_base64url: true).verify_signature!(algorithm: 'HS256', key: hmac_secret) # raises JWT::Base64DecodeError
 ```
 
 This applies to the header and the payload, and to the signature when it is verified. JWK values and `x5c` certificates are decoded as before.

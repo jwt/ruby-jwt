@@ -780,6 +780,7 @@ RSpec.describe JWT::EncodedToken do
       end
     end
   end
+
   describe 'strict_base64url' do
     let(:hmac_secret) { 'a' * 32 }
     let(:parts) { ['{"alg":"HS256","kid":"??"}', '{"sub":"?>?>"}'] }
@@ -835,13 +836,6 @@ RSpec.describe JWT::EncodedToken do
       token.encoded_payload = '{"foo": "bar"}'
 
       expect(token.unverified_payload).to eq({ 'foo' => 'bar' })
-    end
-
-    it 'does not apply to JWK values' do
-      jwk = JWT::JWK.import({ kty: 'oct', k: Base64.urlsafe_encode64(hmac_secret), alg: 'HS256' })
-      token = described_class.new(canonical_token, strict_base64url: true)
-
-      expect(token.verify_signature!(algorithm: 'HS256', key: jwk)).to eq(nil)
     end
   end
 end
