@@ -45,6 +45,22 @@ RSpec.describe JWT::Token do
           expect { token.sign!(algorithm: %w[RS384 RS512], key: jwk) }.to raise_error(JWT::EncodeError, 'Provided JWKs do not support one of the specified algorithms: RS384, RS512')
         end
       end
+
+      context 'with algorithm provided as a Symbol in sign call' do
+        it 'signs the token' do
+          token.sign!(algorithm: :RS256, key: jwk)
+
+          expect(JWT::EncodedToken.new(token.jwt).valid_signature?(algorithm: 'RS256', key: jwk.verify_key)).to be(true)
+        end
+      end
+
+      context 'with algorithm provided as a JWA object in sign call' do
+        it 'signs the token' do
+          token.sign!(algorithm: JWT::JWA.resolve('RS256'), key: jwk)
+
+          expect(JWT::EncodedToken.new(token.jwt).valid_signature?(algorithm: 'RS256', key: jwk.verify_key)).to be(true)
+        end
+      end
     end
 
     context 'when string key is given but not algorithm' do

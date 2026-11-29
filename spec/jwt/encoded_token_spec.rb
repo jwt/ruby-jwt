@@ -484,6 +484,42 @@ RSpec.describe JWT::EncodedToken do
           expect { token.verify_signature!(algorithm: %w[RS384 RS512], key: jwk) }.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS384, RS512')
         end
       end
+
+      context 'with an algorithm given as a JWA object' do
+        it 'uses the JWK for verification' do
+          expect(token.verify_signature!(algorithm: JWT::JWA.resolve('RS256'), key: jwk)).to eq(nil)
+        end
+      end
+
+      context 'with algorithms given as JWA objects not supported by key provided' do
+        it 'raises JWT::VerificationKeyError naming the algorithms' do
+          algorithms = %w[RS384 RS512].map { |alg| JWT::JWA.resolve(alg) }
+
+          expect { token.verify_signature!(algorithm: algorithms, key: jwk) }.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS384, RS512')
+        end
+      end
+
+      context 'with an unsupported algorithm among algorithms not supported by key provided' do
+        it 'raises JWT::VerificationKeyError naming every algorithm' do
+          algorithms = [JWT::JWA.resolve('unknown'), 'RS512']
+
+          expect { token.verify_signature!(algorithm: algorithms, key: jwk) }.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: JWT::JWA::Unsupported, RS512')
+        end
+      end
+
+      context 'with an algorithm given as a Symbol' do
+        it 'uses the JWK for verification' do
+          expect(token.verify_signature!(algorithm: :RS256, key: jwk)).to eq(nil)
+        end
+      end
+
+      context 'with a JWK for another algorithm given first' do
+        it 'uses the JWK that supports the algorithm' do
+          es256_jwk = JWT::JWK.new(test_pkey('ec256-private.pem'), alg: 'ES256')
+
+          expect(token.verify_signature!(algorithm: 'RS256', key: [es256_jwk, jwk])).to eq(nil)
+        end
+      end
     end
   end
 
