@@ -330,6 +330,20 @@ encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 encoded_token.payload # => {"data"=>"test"}
 ```
 
+## Duplicate JSON keys
+
+Configure duplicate key handling for token headers and payloads at application startup:
+
+```ruby
+JWT.configuration.decode.allow_duplicate_json_keys = false
+```
+
+- `nil` (default) follows the installed json gem. json 2.x uses the last value, and json 3.x rejects duplicates.
+- `true` accepts duplicates and uses the last value.
+- `false` rejects duplicates with `JWT::DuplicateKeyError`, a subclass of `JWT::MalformedTokenError`.
+
+Strict mode requires json 2.13.0, 2.13.1, a patched 2.15.x (2.15.2.1+), 2.17.x (2.17.1.2+), 2.18.x (2.18.3+), or 2.19.2 or later. Setting it on an unsupported version raises `JWT::UnsupportedJSONVersion`.
+
 ## Claims
 
 JSON Web Token defines some reserved claim names and defines how they should be

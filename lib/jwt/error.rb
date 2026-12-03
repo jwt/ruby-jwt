@@ -7,9 +7,7 @@ module JWT
   # The EncodeError class is raised when there is an error encoding a JWT.
   class EncodeError < Error; end
 
-  # The historical grouping of every error that is not an encoding error. Every
-  # error class below is a descendant, so `rescue JWT::DecodeError` keeps its
-  # original meaning.
+  # The historical base class for token decoding and JWK errors.
   #
   # @deprecated Use {JWT::Error}, {JWT::TokenError} or a more specific error class instead.
   class DecodeError < Error; end
@@ -78,4 +76,11 @@ module JWT
 
   # Raised when a JWK uses a key type (kty) that this library does not support.
   class UnsupportedKeyType < JWKError; end
+
+  # The DuplicateKeyError class is raised when a JWT contains duplicate keys in the header or payload.
+  # @see https://datatracker.ietf.org/doc/html/rfc7519#section-4 RFC 7519 Section 4
+  class DuplicateKeyError < MalformedTokenError; end
+
+  # Raised at configuration time when the json gem cannot safely reject duplicate keys.
+  class UnsupportedJSONVersion < Error; end
 end
