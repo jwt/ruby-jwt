@@ -10,8 +10,6 @@ module JWT
       end
 
       def verify(algorithm:, key: nil, key_finder: nil)
-        raise ArgumentError, 'Provide either key or key_finder, not both or neither' if key.nil? == key_finder.nil?
-
         validate_segment_count!
         return false if key_finder && !algorithm_allowed?(algorithm)
 

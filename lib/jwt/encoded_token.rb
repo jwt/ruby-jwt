@@ -17,19 +17,12 @@ module JWT
   #   encoded_token.payload # => {'pay' => 'load'}
   class EncodedToken
     DEFAULT_CLAIMS = [:exp].freeze
+
     private_constant(:DEFAULT_CLAIMS)
 
     # Returns the original token provided to the class.
     # @return [String] The JWT token.
     attr_reader :jwt
-
-    # Returns the encoded signature of the JWT token.
-    # @return [String] the encoded signature.
-    attr_reader :encoded_signature
-
-    # Returns the encoded header of the JWT token.
-    # @return [String] the encoded header.
-    attr_reader :encoded_header
 
     # Initializes a new EncodedToken instance.
     #
@@ -40,17 +33,25 @@ module JWT
 
       @jwt = jwt
       @signature_verified = false
-      @claims_verified = false
+      @claims_verified    = false
+
       @encoded_header, @encoded_payload, @encoded_signature = jwt.split('.')
     end
 
     # Returns the decoded signature of the JWT token.
+    #
     # @return [String] the decoded signature.
     def signature
       @signature ||= ::JWT::Base64.url_decode(encoded_signature || '')
     end
 
+    # Returns the encoded signature of the JWT token.
+    #
+    # @return [String] the encoded signature.
+    attr_reader :encoded_signature
+
     # Returns the decoded header of the JWT token.
+    #
     # @return [Hash] the header.
     # @raise [JWT::MalformedTokenError] if the header is not a JSON object.
     def header
@@ -59,20 +60,26 @@ module JWT
       end
     end
 
+    # Returns the encoded header of the JWT token.
+    #
+    # @return [String] the encoded header.
+    attr_reader :encoded_header
+
     # Returns the payload of the JWT token. Access requires the signature and claims to have been verified.
+    #
     # @return [Hash] the payload.
     # @raise [JWT::TokenError] if the signature has not been verified.
     def payload
       raise JWT::TokenError, 'Verify the token signature before accessing the payload' unless @signature_verified
       raise JWT::TokenError, 'Verify the token claims before accessing the payload' unless @claims_verified
 
-      unverified_payload
+      decoded_payload
     end
 
     # Returns the payload of the JWT token without requiring the signature to have been verified.
     # @return [Hash] the payload.
     def unverified_payload
-      @unverified_payload ||= decode_payload
+      decoded_payload
     end
 
     # Returns the encoded payload of the JWT token.
@@ -87,11 +94,12 @@ module JWT
     # @param encoded_payload [String] the encoded payload.
     def encoded_payload=(encoded_payload)
       @encoded_payload = encoded_payload
-      @unverified_payload = nil
+      @decoded_payload = nil
       @signature_verified = @claims_verified = false
     end
 
     # Returns the signing input of the JWT token.
+    #
     # @return [String] the signing input.
     def signing_input
       [encoded_header, encoded_payload].join('.')
@@ -115,13 +123,14 @@ module JWT
 
     # Verifies the token signature and claims.
     # By default it verifies the 'exp' claim.
-    #
+
     # @param signature [Hash] the parameters for signature verification (see {#verify_signature!}).
     # @param claims [Array<Symbol>, Hash] the claims to verify (see {#verify_claims!}).
     # @return [Boolean] true if the signature and claims are valid, false otherwise.
     # @raise [JWT::MalformedTokenError] if the token is structurally invalid.
     def valid?(signature:, claims: nil)
-      valid_signature?(**signature) && (claims.is_a?(Array) ? valid_claims?(*claims) : valid_claims?(claims))
+      valid_signature?(**signature) &&
+        (claims.is_a?(Array) ? valid_claims?(*claims) : valid_claims?(claims))
     end
 
     # Verifies the signature of the JWT token.
@@ -149,10 +158,10 @@ module JWT
     # @return [Boolean] true if the signature is valid, false otherwise.
     # @raise [JWT::MalformedTokenError] if the token is structurally invalid.
     def valid_signature?(algorithm: nil, key: nil, key_finder: nil)
+      raise ArgumentError, 'Provide either key or key_finder, not both or neither' if key.nil? == key_finder.nil?
+
       @signature_verified = false
-      SignatureVerifier.new(self).verify(algorithm: algorithm, key: key, key_finder: key_finder).tap do |valid|
-        @signature_verified = valid
-      end
+      @signature_verified = SignatureVerifier.new(self).verify(algorithm: algorithm, key: key, key_finder: key_finder)
     end
 
     # Verifies the claims of the token.
@@ -160,7 +169,9 @@ module JWT
     # @raise [JWT::ClaimValidationError] if the claims are invalid.
     # @raise [JWT::MalformedTokenError] if the payload cannot be decoded, which happens before any claim is validated.
     def verify_claims!(*options)
-      Claims::Verifier.verify!(ClaimsContext.new(self), *claims_options(options)).tap { @claims_verified = true }
+      Claims::Verifier.verify!(ClaimsContext.new(self), *claims_options(options)).tap do
+        @claims_verified = true
+      end
     rescue StandardError
       @claims_verified = false
       raise
@@ -185,22 +196,32 @@ module JWT
     private
 
     def claims_options(options)
-      options.first.nil? ? DEFAULT_CLAIMS : options
+      return DEFAULT_CLAIMS if options.first.nil?
+
+      options
+    end
+
+    def decode_payload
+      raise JWT::MalformedTokenError, 'Encoded payload is empty' if encoded_payload == ''
+
+      if unencoded_payload?
+        Claims::Verifier.verify!(ClaimsContext.new(self), crit: ['b64'])
+        return parser.parse_unencoded(encoded_payload)
+      end
+
+      parser.parse_and_decode(encoded_payload)
+    end
+
+    def unencoded_payload?
+      header['b64'] == false
     end
 
     def parser
       @parser ||= SegmentParser.new
     end
 
-    def decode_payload
-      raise JWT::MalformedTokenError, 'Encoded payload is empty' if encoded_payload == ''
-
-      if header['b64'] == false
-        Claims::Verifier.verify!(ClaimsContext.new(self), crit: ['b64'])
-        return parser.parse_unencoded(encoded_payload)
-      end
-
-      parser.parse_and_decode(encoded_payload)
+    def decoded_payload
+      @decoded_payload ||= decode_payload
     end
   end
 end
