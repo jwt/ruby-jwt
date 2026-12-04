@@ -61,6 +61,15 @@ RSpec.describe 'Nested JWT Integration' do
         token = JWT::EncodedNestedToken.new(simple_jwt)
         expect(token.nested?).to be(false)
       end
+
+      it 'does not identify a token as nested when cty is not valid UTF-8' do
+        header = JWT::Base64.url_encode(%({"alg":"HS256","cty":"\xFF"}).b)
+        token = JWT::EncodedNestedToken.new([header, JWT::Base64.url_encode('{}'), 'sig'].join('.'))
+
+        expect(token.nested?).to be(false)
+        expect(token.inner_token).to be_nil
+        expect(token.unwrap_all.size).to eq(1)
+      end
     end
   end
 
