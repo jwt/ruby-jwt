@@ -15,8 +15,8 @@ module JWT
   # Version constants
   module VERSION
     MAJOR = 3 # x-release-please-major
-    MINOR = 3 # x-release-please-minor
-    TINY  = 2 # x-release-please-patch
+    MINOR = 4 # x-release-please-minor
+    TINY  = 0 # x-release-please-patch
     PRE   = nil
 
     STRING = [MAJOR, MINOR, TINY, PRE].compact.join('.')

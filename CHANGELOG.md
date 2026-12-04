@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0](https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0) (2026-12-04)
+
+
+### Features
+
+* Add support for signing and verifying nested JWTs ([#712](https://github.com/jwt/ruby-jwt/issues/712)) ([b9ce04f](https://github.com/jwt/ruby-jwt/commit/b9ce04f26913a5fac5fe4cf7ab266fa5c643a19a))
+
+
+### Fixes and enhancements
+
+* Accept a JWK as the verification key in JWT.decode ([#818](https://github.com/jwt/ruby-jwt/issues/818)) ([2651e5f](https://github.com/jwt/ruby-jwt/commit/2651e5f9ba39c6d84c8363fb281e4f803d465f66))
+* Treat a cty header that isn't valid UTF-8 as not nested ([#829](https://github.com/jwt/ruby-jwt/issues/829)) ([9f2ec8f](https://github.com/jwt/ruby-jwt/commit/9f2ec8f499a0a0b92ada66baf36cc88e447877b5))
+
 ## [3.3.2](https://github.com/jwt/ruby-jwt/compare/v3.3.1...v3.3.2) (2026-11-28)
 
 
