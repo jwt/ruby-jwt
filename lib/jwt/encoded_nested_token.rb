@@ -99,7 +99,7 @@ module JWT
 
     def nested_layer?(token)
       cty = token.header['cty']
-      cty.is_a?(String) && (cty.casecmp?('JWT') || cty.casecmp?('application/jwt'))
+      cty.is_a?(String) && (cty.casecmp('JWT')&.zero? || cty.casecmp('application/jwt')&.zero?)
     end
 
     def decode_inner(token)
