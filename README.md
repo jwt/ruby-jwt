@@ -671,13 +671,23 @@ encoded_token = JWT::EncodedToken.new(token)
 encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
 
 # Rejects every extension except b64
-encoded_token.verify_claims!(:exp, known_crit: [])
+encoded_token.verify_claims!({ known_crit: [] }, :exp)
 
 # Also accepts the extensions your application understands
-encoded_token.verify_claims!(:exp, known_crit: ['urn:example:my-extension'])
+encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)
 ```
 
-`JWT.decode` takes the same `known_crit` option.
+Claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
+
+`JWT.decode` takes the same `known_crit` option and checks it before the payload claims:
+
+```ruby
+JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+```
+
+In `JWT.decode`, leaving out `known_crit` or setting it to `nil` turns the check off. In `verify_claims!`, `known_crit: nil` is the same as `known_crit: []`.
+
+`JWT::EncodedNestedToken#verify!` checks `known_crit` on every layer, not only on the innermost token.
 
 ### X.509 certificates in x5c header
 

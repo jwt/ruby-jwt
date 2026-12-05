@@ -1021,6 +1021,29 @@ RSpec.describe JWT do
     it 'does not check the crit header when the token is not verified' do
       expect(JWT.decode(token, nil, false, known_crit: []).first).to eq(payload)
     end
+
+    it 'does not check the crit header when known_crit is nil' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: nil).first).to eq(payload)
+    end
+
+    context 'when the payload is not base64url-encoded' do
+      def unencoded_token(crit)
+        header = JWT::Base64.url_encode(JWT::JSON.generate('alg' => 'HS256', 'b64' => false, 'crit' => crit))
+        unencoded_payload = JWT::JSON.generate('pay' => 'load')
+        signature = JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', secret, "#{header}.#{unencoded_payload}"))
+        [header, unencoded_payload, signature].join('.')
+      end
+
+      it 'accepts b64 without listing it in known_crit' do
+        expect(JWT.decode(unencoded_token(['b64']), secret, true, algorithm: 'HS256', known_crit: []).first).to eq('pay' => 'load')
+      end
+
+      it 'rejects an unknown extension listed next to b64' do
+        expect do
+          JWT.decode(unencoded_token(%w[b64 urn:example:must-understand]), secret, true, algorithm: 'HS256', known_crit: [])
+        end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
+      end
+    end
   end
 
   context 'when token is missing the alg header' do

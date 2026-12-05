@@ -16,7 +16,7 @@ RSpec.describe JWT::Claims::KnownCrit do
     let(:header) { { 'crit' => nil } }
 
     it 'raises JWT::InvalidCritError' do
-      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be a non-empty array of strings')
     end
   end
 
@@ -24,7 +24,7 @@ RSpec.describe JWT::Claims::KnownCrit do
     let(:header) { { 'crit' => 'urn:example:ext' } }
 
     it 'raises JWT::InvalidCritError' do
-      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be a non-empty array of strings')
     end
   end
 
@@ -46,12 +46,12 @@ RSpec.describe JWT::Claims::KnownCrit do
     end
   end
 
-  [[1], [nil], [false], [['b64']], ['b64', {}]].each do |crit|
+  [[], [1], [nil], [false], [['b64']], ['b64', {}]].each do |crit|
     context "when crit is #{crit.inspect}" do
       let(:header) { { 'crit' => crit } }
 
       it 'raises JWT::InvalidCritError' do
-        expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be an array of strings')
+        expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header should be a non-empty array of strings')
       end
     end
   end
