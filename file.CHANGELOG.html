@@ -60,6 +60,23 @@
       </div>
 
       <div id="content"><div id='filecontents'><h1 id="Changelog">Changelog</h1>
+<h2 id="_3_4_0__https___github_com_jwt_ruby_jwt_compare_v3_3_2___v3_4_0___2026_12_05_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0">3.4.0</a> (2026-12-05)</h2>
+<h3 id="Features">Features</h3>
+<ul>
+<li>Add an opt-in known_crit check for critical headers (<a href="https://github.com/jwt/ruby-jwt/issues/824">#824</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/2ac099ce7edabdac08a408fe60febfcb34f138bc">2ac099c</a>)</li>
+<li>Add an opt-in strict_base64url option to JWT::EncodedToken (<a href="https://github.com/jwt/ruby-jwt/issues/825">#825</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/ad9897cb767237a8c412dd145313c0321f6b8e2e">ad9897c</a>)</li>
+<li>Add support for signing and verifying nested JWTs (<a href="https://github.com/jwt/ruby-jwt/issues/712">#712</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/b9ce04f26913a5fac5fe4cf7ab266fa5c643a19a">b9ce04f</a>)</li>
+<li>Warn about alg headers that only match when the case is ignored (<a href="https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96">12ca1b5</a>)</li>
+<li>Warn about HMAC secrets shorter than RFC 7518 requires and RSA keys under 2048 bits (<a href="https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96">12ca1b5</a>)</li>
+<li>Warn about PSS signatures whose salt is not as long as the hash (<a href="https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96">12ca1b5</a>)</li>
+</ul>
+<h3 id="Fixes_and_enhancements">Fixes and enhancements</h3>
+<ul>
+<li>Accept a JWK as the verification key in JWT.decode (<a href="https://github.com/jwt/ruby-jwt/issues/818">#818</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/2651e5f9ba39c6d84c8363fb281e4f803d465f66">2651e5f</a>)</li>
+<li>Reject ECDSA and RSA signatures of the wrong length (<a href="https://github.com/jwt/ruby-jwt/issues/831">#831</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/b64ae98ac7f583d24fb679407552524c13cbdfb1">b64ae98</a>)</li>
+<li>Treat a cty header that isn't valid UTF-8 as not nested (<a href="https://github.com/jwt/ruby-jwt/issues/829">#829</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/9f2ec8f499a0a0b92ada66baf36cc88e447877b5">9f2ec8f</a>)</li>
+<li>Use the hash length as the minimum key length for custom HMAC algorithms (<a href="https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96">12ca1b5</a>)</li>
+</ul>
 <h2 id="_3_3_2__https___github_com_jwt_ruby_jwt_compare_v3_3_1___v3_3_2___2026_11_28_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.3.1...v3.3.2">3.3.2</a> (2026-11-28)</h2>
 <h3 id="Fixes_and_enhancements">Fixes and enhancements</h3>
 <ul>
@@ -1004,7 +1021,7 @@
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sat Dec  5 21:24:58 2026 by
+  Generated on Sat Dec  5 21:38:18 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
