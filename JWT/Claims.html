@@ -81,7 +81,7 @@
   <dl>
     <dt>Defined in:</dt>
     <dd>lib/jwt/claims.rb<span class="defines">,<br>
-  lib/jwt/claims/crit.rb,<br> lib/jwt/claims/issuer.rb,<br> lib/jwt/claims/jwt_id.rb,<br> lib/jwt/claims/numeric.rb,<br> lib/jwt/claims/subject.rb,<br> lib/jwt/claims/audience.rb,<br> lib/jwt/claims/required.rb,<br> lib/jwt/claims/verifier.rb,<br> lib/jwt/claims/issued_at.rb,<br> lib/jwt/claims/expiration.rb,<br> lib/jwt/claims/not_before.rb,<br> lib/jwt/claims/decode_verifier.rb</span>
+  lib/jwt/claims/crit.rb,<br> lib/jwt/claims/issuer.rb,<br> lib/jwt/claims/jwt_id.rb,<br> lib/jwt/claims/numeric.rb,<br> lib/jwt/claims/subject.rb,<br> lib/jwt/claims/audience.rb,<br> lib/jwt/claims/required.rb,<br> lib/jwt/claims/verifier.rb,<br> lib/jwt/claims/issued_at.rb,<br> lib/jwt/claims/expiration.rb,<br> lib/jwt/claims/known_crit.rb,<br> lib/jwt/claims/not_before.rb,<br> lib/jwt/claims/decode_verifier.rb</span>
 
 </dd>
   </dl>
@@ -116,7 +116,7 @@ numeric</p>
     
   
     
-      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Claims/Audience.html" title="JWT::Claims::Audience (class)">Audience</a></span>, <span class='object_link'><a href="Claims/Crit.html" title="JWT::Claims::Crit (class)">Crit</a></span>, <span class='object_link'><a href="Claims/Error.html" title="JWT::Claims::Error (class)">Error</a></span>, <span class='object_link'><a href="Claims/Expiration.html" title="JWT::Claims::Expiration (class)">Expiration</a></span>, <span class='object_link'><a href="Claims/IssuedAt.html" title="JWT::Claims::IssuedAt (class)">IssuedAt</a></span>, <span class='object_link'><a href="Claims/Issuer.html" title="JWT::Claims::Issuer (class)">Issuer</a></span>, <span class='object_link'><a href="Claims/JwtId.html" title="JWT::Claims::JwtId (class)">JwtId</a></span>, <span class='object_link'><a href="Claims/NotBefore.html" title="JWT::Claims::NotBefore (class)">NotBefore</a></span>, <span class='object_link'><a href="Claims/Numeric.html" title="JWT::Claims::Numeric (class)">Numeric</a></span>, <span class='object_link'><a href="Claims/Required.html" title="JWT::Claims::Required (class)">Required</a></span>, <span class='object_link'><a href="Claims/Subject.html" title="JWT::Claims::Subject (class)">Subject</a></span>, <span class='object_link'><a href="Claims/VerificationContext.html" title="JWT::Claims::VerificationContext (class)">VerificationContext</a></span>
+      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Claims/Audience.html" title="JWT::Claims::Audience (class)">Audience</a></span>, <span class='object_link'><a href="Claims/Crit.html" title="JWT::Claims::Crit (class)">Crit</a></span>, <span class='object_link'><a href="Claims/Error.html" title="JWT::Claims::Error (class)">Error</a></span>, <span class='object_link'><a href="Claims/Expiration.html" title="JWT::Claims::Expiration (class)">Expiration</a></span>, <span class='object_link'><a href="Claims/IssuedAt.html" title="JWT::Claims::IssuedAt (class)">IssuedAt</a></span>, <span class='object_link'><a href="Claims/Issuer.html" title="JWT::Claims::Issuer (class)">Issuer</a></span>, <span class='object_link'><a href="Claims/JwtId.html" title="JWT::Claims::JwtId (class)">JwtId</a></span>, <span class='object_link'><a href="Claims/KnownCrit.html" title="JWT::Claims::KnownCrit (class)">KnownCrit</a></span>, <span class='object_link'><a href="Claims/NotBefore.html" title="JWT::Claims::NotBefore (class)">NotBefore</a></span>, <span class='object_link'><a href="Claims/Numeric.html" title="JWT::Claims::Numeric (class)">Numeric</a></span>, <span class='object_link'><a href="Claims/Required.html" title="JWT::Claims::Required (class)">Required</a></span>, <span class='object_link'><a href="Claims/Subject.html" title="JWT::Claims::Subject (class)">Subject</a></span>, <span class='object_link'><a href="Claims/VerificationContext.html" title="JWT::Claims::VerificationContext (class)">VerificationContext</a></span>
     
   
 </p>
@@ -269,12 +269,12 @@ numeric</p>
       <pre class="lines">
 
 
-62
 63
-64</pre>
+64
+65</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 63</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_payload_errors'>payload_errors</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="Claims/Verifier.html" title="JWT::Claims::Verifier (module)">Verifier</a></span></span><span class='period'>.</span><span class='id identifier rubyid_errors'><span class='object_link'><a href="Claims/Verifier.html#errors-class_method" title="JWT::Claims::Verifier.errors (method)">errors</a></span></span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="Claims/VerificationContext.html" title="JWT::Claims::VerificationContext (class)">VerificationContext</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>payload:</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
@@ -356,12 +356,12 @@ numeric</p>
       <pre class="lines">
 
 
-54
 55
-56</pre>
+56
+57</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 54</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_valid_payload?'>valid_payload?</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload_errors'>payload_errors</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -453,12 +453,12 @@ numeric</p>
       <pre class="lines">
 
 
-45
 46
-47</pre>
+47
+48</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/claims.rb', line 46</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify_payload!'>verify_payload!</span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="Claims/Verifier.html" title="JWT::Claims::Verifier (module)">Verifier</a></span></span><span class='period'>.</span><span class='id identifier rubyid_verify!'><span class='object_link'><a href="Claims/Verifier.html#verify!-class_method" title="JWT::Claims::Verifier.verify! (method)">verify!</a></span></span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="Claims/VerificationContext.html" title="JWT::Claims::VerificationContext (class)">VerificationContext</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>payload:</span> <span class='id identifier rubyid_payload'>payload</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
@@ -473,7 +473,7 @@ numeric</p>
 </div>
 
       <div id="footer">
-  Generated on Fri Dec  4 20:23:36 2026 by
+  Generated on Sat Dec  5 21:22:18 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>

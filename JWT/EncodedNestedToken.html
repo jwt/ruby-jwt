@@ -617,7 +617,8 @@
       
       
         &mdash;
-        <div class='inline'><p>claim verification options for the innermost token.</p></div>
+        <div class='inline'><p>claim verification options for the innermost token.
+The <code>known_crit</code> option is checked on every layer, because each layer has its own crit header.</p></div>
       
     </li>
   
@@ -646,13 +647,13 @@
       <pre class="lines">
 
 
-39
 40
 41
-42</pre>
+42
+43</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 39</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 40</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify!'>verify!</span><span class='lparen'>(</span><span class='label'>keys:</span><span class='comma'>,</span> <span class='label'>claims:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>max_depth:</span> <span class='const'>MAX_DEPTH</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_verify_signatures!'>verify_signatures!</span><span class='lparen'>(</span><span class='label'>keys:</span> <span class='id identifier rubyid_keys'>keys</span><span class='comma'>,</span> <span class='label'>max_depth:</span> <span class='id identifier rubyid_max_depth'>max_depth</span><span class='rparen'>)</span>
@@ -694,7 +695,8 @@
       
       
         &mdash;
-        <div class='inline'><p>claim verification options for the innermost token.</p></div>
+        <div class='inline'><p>claim verification options for the innermost token.
+The <code>known_crit</code> option is checked on every layer, because each layer has its own crit header.</p></div>
       
     </li>
   
@@ -736,20 +738,22 @@
       <pre class="lines">
 
 
-73
-74
 75
 76
 77
 78
-79</pre>
+79
+80
+81
+82</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 73</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 75</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify_claims!'>verify_claims!</span><span class='lparen'>(</span><span class='label'>claims:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'><span class='object_link'><a href="../JWT.html" title="JWT (module)">JWT</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="TokenError.html" title="JWT::TokenError (class)">TokenError</a></span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Verify nested token signatures before verifying claims</span><span class='tstring_end'>&#39;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_tokens'>tokens</span>
 
+  <span class='id identifier rubyid_verify_outer_crit!'>verify_outer_crit!</span><span class='lparen'>(</span><span class='id identifier rubyid_claims'>claims</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_innermost_token'>innermost_token</span> <span class='op'>=</span> <span class='id identifier rubyid_tokens'>tokens</span><span class='period'>.</span><span class='id identifier rubyid_last'>last</span>
   <span class='id identifier rubyid_claims'>claims</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Array</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_innermost_token'>innermost_token</span><span class='period'>.</span><span class='id identifier rubyid_verify_claims!'>verify_claims!</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_claims'>claims</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_innermost_token'>innermost_token</span><span class='period'>.</span><span class='id identifier rubyid_verify_claims!'>verify_claims!</span><span class='lparen'>(</span><span class='id identifier rubyid_claims'>claims</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_tokens'>tokens</span>
@@ -846,7 +850,6 @@
       <pre class="lines">
 
 
-49
 50
 51
 52
@@ -864,10 +867,11 @@
 64
 65
 66
-67</pre>
+67
+68</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 49</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/encoded_nested_token.rb', line 50</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify_signatures!'>verify_signatures!</span><span class='lparen'>(</span><span class='label'>keys:</span><span class='comma'>,</span> <span class='label'>max_depth:</span> <span class='const'>MAX_DEPTH</span><span class='rparen'>)</span>
   <span class='ivar'>@tokens</span> <span class='op'>=</span> <span class='kw'>nil</span>
@@ -898,7 +902,7 @@
 </div>
 
       <div id="footer">
-  Generated on Fri Dec  4 20:23:36 2026 by
+  Generated on Sat Dec  5 21:22:19 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
