@@ -135,6 +135,22 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when a verified token is checked again with #valid_signature?' do
+      before { token.verify!(signature: { algorithm: 'HS256', key: 'secret' }) }
+
+      it 'stays verified when the arguments are invalid' do
+        expect { token.valid_signature?(algorithm: 'HS256') }.to raise_error(ArgumentError)
+        expect(token.payload).to eq(payload)
+      end
+
+      it 'is no longer verified when the key finder raises' do
+        key_finder = ->(_token) { raise JWT::DecodeError, 'No key' }
+
+        expect { token.valid_signature?(algorithm: 'HS256', key_finder: key_finder) }.to raise_error(JWT::DecodeError, 'No key')
+        expect { token.payload }.to raise_error(JWT::TokenError, 'Verify the token signature before accessing the payload')
+      end
+    end
+
     context 'when token is not verified' do
       it 'raises an error' do
         expect { token.payload }.to raise_error(JWT::TokenError, 'Verify the token signature before accessing the payload')
