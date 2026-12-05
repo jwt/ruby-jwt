@@ -71,12 +71,14 @@ decoded_token = JWT.decode(token, nil, true, { algorithm: 'none' })
 - HS384 - HMAC using SHA-384 hash algorithm
 - HS512 - HMAC using SHA-512 hash algorithm
 
+The secret has to be at least as long as the hash output: 32 bytes for HS256, 48 for HS384 and 64 for HS512 (RFC 7518). Shorter secrets still work but print a [deprecation warning](#deprecation-warnings).
+
 ```ruby
 payload     = { data: 'test' }
-hmac_secret = 'my$ecretK3y'
+hmac_secret = 'my$ecretK3y-at-least-32-bytes-long'
 
 token = JWT.encode(payload, hmac_secret, 'HS256')
-# => "eyJhbGciOiJIUzI1NiJ9.eyJkYXRhIjoidGVzdCJ9.pNIWIL34Jo13LViZAJACzK6Yf0qnvT_BuwOxiMCPE-Y"
+# => "eyJhbGciOiJIUzI1NiJ9.eyJkYXRhIjoidGVzdCJ9.t_QSIvho3MV7jEdxxBKo--dTT3-7Uu1tMnc_W1ukwB0"
 
 decoded_token = JWT.decode(token, hmac_secret, true, { algorithm: 'HS256' })
 # => [
@@ -221,13 +223,13 @@ The `JWT::Token` and `JWT::EncodedToken` classes can be used to manage your JWTs
 ```ruby
 payload     = { exp: Time.now.to_i + 60, jti: '1234', sub: 'my-subject' }
 header      = { kid: 'hmac' }
-hmac_secret = 'my$ecretK3y'
+hmac_secret = 'my$ecretK3y-at-least-32-bytes-long'
 
 token = JWT::Token.new(payload: payload, header: header)
 token.sign!(algorithm: 'HS256', key: hmac_secret)
 
 token.jwt
-# => "eyJraWQiOiJobWFjIiwiYWxnIjoiSFMyNTYifQ.eyJleHAiOjE3OTU4MDQzMDAsImp0aSI6IjEyMzQiLCJzdWIiOiJteS1zdWJqZWN0In0.8viuwmMsA2UUe4ksmgg9F8rMzud9M3LOHsIKoavN5e8"
+# => "eyJraWQiOiJobWFjIiwiYWxnIjoiSFMyNTYifQ.eyJleHAiOjE3OTU4MDQzMDAsImp0aSI6IjEyMzQiLCJzdWIiOiJteS1zdWJqZWN0In0.qn_cOo18Vt6n5hrlrfhj4zAoiZqUw4LaCk1xxMunRY0"
 ```
 
 ### Verifying and decoding a token
@@ -329,6 +331,23 @@ encoded_token.encoded_payload = 'eyJkYXRhIjoidGVzdCJ9'
 encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 encoded_token.payload # => {"data"=>"test"}
 ```
+
+### Strict base64url
+
+[RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url, create the `JWT::EncodedToken` with `strict_base64url: true`:
+
+```ruby
+token = JWT::Token.new(payload: { data: 'test' })
+token.sign!(algorithm: 'HS256', key: hmac_secret)
+padded_jwt = "#{token.jwt}="
+
+JWT::EncodedToken.new(padded_jwt).verify_signature!(algorithm: 'HS256', key: hmac_secret) # accepted
+JWT::EncodedToken.new(padded_jwt, strict_base64url: true).verify_signature!(algorithm: 'HS256', key: hmac_secret) # raises JWT::Base64DecodeError
+```
+
+This applies to the header and the payload, and to the signature when it is verified. JWK values and `x5c` certificates are decoded as before.
+
+It doesn't make the token string unique, because an ECDSA signature can be written in a second valid form. To block or revoke tokens, use the `jti` claim instead of the token string.
 
 ## Nested JWT
 
@@ -662,6 +681,33 @@ You can specify claims that must be present for decoding to be successful. `JWT:
 JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS256' })
 ```
 
+### Critical header parameters
+
+The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
+
+```ruby
+encoded_token = JWT::EncodedToken.new(token)
+encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
+
+# Rejects every extension except b64
+encoded_token.verify_claims!({ known_crit: [] }, :exp)
+
+# Also accepts the extensions your application understands
+encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)
+```
+
+Claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
+
+`JWT.decode` takes the same `known_crit` option and checks it before the payload claims:
+
+```ruby
+JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+```
+
+In `JWT.decode`, leaving out `known_crit` or setting it to `nil` turns the check off. In `verify_claims!`, `known_crit: nil` is the same as `known_crit: []`.
+
+`JWT::EncodedNestedToken#verify!` checks `known_crit` on every layer, not only on the innermost token.
+
 ### X.509 certificates in x5c header
 
 A JWT signature can be verified using certificate(s) given in the `x5c` header. Before doing that, the trustworthiness of these certificate(s) must be established. This is done in accordance with RFC 5280 which (among other things) verifies the certificate(s) are issued by a trusted root certificate, the timestamps are valid, and none of the certificate(s) are revoked (i.e. being present in the root certificate's Certificate Revocation List).
@@ -794,6 +840,15 @@ jwk = JWT::JWK.new(OpenSSL::PKey::RSA.generate(2048), nil, kid_generator: JWT::J
 jwk_hash = jwk.export
 
 thumbprint_as_the_kid = jwk_hash[:kid]
+```
+
+## Deprecation warnings
+
+Keys and tokens that the next major version will reject still work, but print a deprecation warning. Examples are an HMAC secret shorter than the hash output, and an `alg` header in another case. [UPGRADING.md](UPGRADING.md) lists them all. By default each warning is printed once:
+
+```ruby
+JWT.configuration.deprecation_warnings = :warn   # print every time
+JWT.configuration.deprecation_warnings = :silent # never print
 ```
 
 ## Development and testing

@@ -178,6 +178,17 @@ RSpec.describe 'README.md code test' do
 
       expect(encoded_token.payload).to eq('data' => 'test')
     end
+
+    it 'rejects a padded token with strict_base64url' do
+      token = JWT::Token.new(payload: { data: 'test' })
+      token.sign!(algorithm: 'HS256', key: hmac_secret)
+      padded_jwt = "#{token.jwt}="
+
+      expect(JWT::EncodedToken.new(padded_jwt).verify_signature!(algorithm: 'HS256', key: hmac_secret)).to eq(nil)
+      expect do
+        JWT::EncodedToken.new(padded_jwt, strict_base64url: true).verify_signature!(algorithm: 'HS256', key: hmac_secret)
+      end.to raise_error(JWT::Base64DecodeError)
+    end
   end
 
   context 'claims' do

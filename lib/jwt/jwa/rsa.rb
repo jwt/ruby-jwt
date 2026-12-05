@@ -6,6 +6,9 @@ module JWT
     class Rsa
       include JWT::JWA::SigningAlgorithm
 
+      SHORT_KEY_WARNING = 'Verifying with RSA keys shorter than 2048 bits is deprecated and will be rejected in the next major version of ruby-jwt.'
+      private_constant :SHORT_KEY_WARNING
+
       def initialize(alg)
         @alg = alg
         @digest = alg.sub('RS', 'SHA')
@@ -24,7 +27,9 @@ module JWT
         # RFC 8017 section 8.2.2: the signature is exactly as long as the modulus.
         return false unless signature.bytesize == verification_key.n.num_bytes
 
-        verification_key.verify(OpenSSL::Digest.new(digest), signature, data)
+        verification_key.verify(OpenSSL::Digest.new(digest), signature, data).tap do |valid|
+          Deprecations.warning(SHORT_KEY_WARNING) if valid && verification_key.n.num_bits < 2048
+        end
       rescue OpenSSL::PKey::PKeyError
         raise JWT::VerificationError, 'Signature verification raised'
       end

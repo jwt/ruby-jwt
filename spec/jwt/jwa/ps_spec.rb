@@ -114,6 +114,47 @@ RSpec.describe JWT::JWA::Ps do
       end
     end
 
+    context 'when deprecation warnings are printed' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      [0, :max].each do |salt_length|
+        it "verifies a signature with salt length #{salt_length} and prints a deprecation warning" do
+          other_salt_signature = rsa_key.sign_pss('sha256', data, salt_length: salt_length, mgf1_hash: 'sha256')
+
+          expect do
+            expect(ps256_instance.verify(data: data, signature: other_salt_signature, verification_key: rsa_key)).to be(true)
+          end.to output(/\[DEPRECATION WARNING\] PS256 signatures with a salt that is not as long as the hash are deprecated/).to_stderr
+        end
+      end
+
+      it 'prints no warning for a salt as long as the hash' do
+        expect { ps256_instance.verify(data: data, signature: ps256_signature, verification_key: rsa_key) }.not_to output.to_stderr
+      end
+
+      it 'prints no warning for an invalid signature' do
+        expect do
+          expect(ps256_instance.verify(data: data, signature: 'invalid_signature', verification_key: rsa_key)).to be(false)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints a deprecation warning for a key shorter than 2048 bits' do
+        short_key = OpenSSL::PKey::RSA.generate(1024)
+        short_signature = short_key.sign_pss('sha256', data, salt_length: :digest, mgf1_hash: 'sha256')
+
+        expect do
+          expect(ps256_instance.verify(data: data, signature: short_signature, verification_key: short_key.public_key)).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] Verifying with RSA keys shorter than 2048 bits is deprecated/).to_stderr
+      end
+
+      it 'prints no warning for a key shorter than 2048 bits when the signature does not verify' do
+        short_key = OpenSSL::PKey::RSA.generate(1024)
+
+        expect do
+          expect(ps256_instance.verify(data: data, signature: 'invalid_signature', verification_key: short_key.public_key)).to be(false)
+        end.not_to output.to_stderr
+      end
+    end
+
     context 'when the verification key is not an OpenSSL::PKey::RSA instance' do
       it 'raises a JWT::VerificationKeyError' do
         expect do
