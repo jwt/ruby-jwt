@@ -1,3 +1,18 @@
+# Upgrading ruby-jwt to >= 3.4.0
+
+## Deprecation warnings for keys and tokens the next major version will reject
+
+These still work, but now print a deprecation warning:
+
+- **HMAC secrets shorter than the hash output,** when signing or verifying: 32 bytes for HS256, 48 for HS384 and 64 for HS512, as RFC 7518 requires. Replace the secret with a longer random one. To reject short secrets now, set `JWT.configuration.decode.enforce_hmac_key_length = true`. For a custom HMAC algorithm, such as `JWT::JWA::Hmac.new('HS1', OpenSSL::Digest::SHA1)`, the minimum is the length of its hash output. `enforce_hmac_key_length` now applies to it too, where it used to raise an `ArgumentError`.
+- **RSA keys shorter than 2048 bits, when verifying RS* and PS* tokens.** Signing with them already raises. If the tokens come from another service, it has to move to a longer key.
+- **PS256, PS384 and PS512 signatures whose salt is not as long as the hash.** RFC 7518 requires the hash length. ruby-jwt has always signed that way, so only tokens from other libraries can be affected.
+- **An `alg` header that only matches when the case is ignored,** such as `hs256` for HS256. Algorithm names are case-sensitive (RFC 7515). The `algorithm` option of `JWT.decode` and `JWT.encode` can stay in any case, because only the token's header is checked.
+
+When verifying, the warnings are printed only after the signature has verified, so a forged token doesn't print them. The exception is a token whose `alg` header is `none` in another case, such as `NONE`, when you allow the `none` algorithm.
+
+By default each warning is printed once. `JWT.configuration.deprecation_warnings = :warn` prints them every time, and `:silent` turns them off.
+
 # Upgrading ruby-jwt to >= 3.3.2
 
 ## Claim checks fail when the claim is missing
