@@ -91,6 +91,29 @@ RSpec.describe JWT::JWA::Ps do
       end
     end
 
+    context 'when the signature has the wrong length' do
+      # About one signature in 256 starts with a zero byte.
+      def signed_with_leading_zero(instance)
+        (1..10_000).each do |i|
+          signed_data = "test data #{i}"
+          signature = instance.sign(data: signed_data, signing_key: rsa_key)
+          return [signed_data, signature] if signature.getbyte(0).zero?
+        end
+        raise 'No signature started with a zero byte'
+      end
+
+      it 'rejects a signature with its leading zero byte removed' do
+        signed_data, signature = signed_with_leading_zero(ps256_instance)
+
+        expect(ps256_instance.verify(data: signed_data, signature: signature, verification_key: rsa_key)).to be(true)
+        expect(ps256_instance.verify(data: signed_data, signature: signature[1..-1], verification_key: rsa_key)).to be(false)
+      end
+
+      it 'rejects a signature with a zero byte added in front' do
+        expect(ps256_instance.verify(data: data, signature: "\x00#{ps256_signature}".b, verification_key: rsa_key)).to be(false)
+      end
+    end
+
     context 'when deprecation warnings are printed' do
       before { JWT.configuration.deprecation_warnings = :warn }
 
