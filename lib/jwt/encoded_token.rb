@@ -191,6 +191,12 @@ module JWT
       claim_errors(*claims_options(options)).empty?.tap { |verified| @claims_verified = verified }
     end
 
+    # Marks the claims as not verified, so they have to be verified again before the payload can be read.
+    # @api private
+    def reset_claims_verification!
+      @claims_verified = false
+    end
+
     alias to_s jwt
 
     private

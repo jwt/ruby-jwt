@@ -90,16 +90,22 @@ module JWT
       token.verify_signature!(algorithm: algorithm, **options)
     end
 
+    # Like a failed claim check on a single token, a failed check on an outer layer
+    # leaves the innermost token's claims unverified.
     def verify_outer_crit!(claims)
-      option = known_crit_option(claims)
-      return unless option
-
-      known_crit = Claims::KnownCrit.new(known_crits: option.is_a?(Hash) ? option[:known_crit] : nil)
-      tokens[0...-1].each { |token| known_crit.verify!(context: token) }
+      known_crits = known_crit_options(claims).map do |option|
+        Claims::KnownCrit.new(known_crits: option.is_a?(Hash) ? option[:known_crit] : nil)
+      end
+      tokens[0...-1].each do |token|
+        known_crits.each { |known_crit| known_crit.verify!(context: token) }
+      end
+    rescue StandardError
+      tokens.last.reset_claims_verification!
+      raise
     end
 
-    def known_crit_option(claims)
-      (claims.is_a?(Array) ? claims : [claims]).find do |option|
+    def known_crit_options(claims)
+      (claims.is_a?(Array) ? claims : [claims]).select do |option|
         option == :known_crit || (option.is_a?(Hash) && option.key?(:known_crit))
       end
     end
