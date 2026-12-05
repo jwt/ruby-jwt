@@ -22,7 +22,7 @@ module JWT
     def initialize(jwt, key, verify, options, &keyfinder)
       raise JWT::MalformedTokenError, 'Nil JSON web token' unless jwt
 
-      @token = EncodedToken.new(jwt)
+      @token = EncodedToken.new(jwt, strict_base64url: options[:strict_base64url] || options['strict_base64url'] || false)
       @key = key
       @options = options
       @verify = verify

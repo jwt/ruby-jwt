@@ -933,6 +933,27 @@ RSpec.describe JWT do
     end
   end
 
+  context 'when strict_base64url is given' do
+    let(:padded_token) { "#{JWT.encode(payload, secret, 'HS256')}=" }
+
+    it 'rejects a padded token' do
+      expect { JWT.decode(padded_token, secret, true, algorithm: 'HS256', strict_base64url: true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'accepts strict_base64url as a string key' do
+      expect { JWT.decode(padded_token, secret, true, 'algorithm' => 'HS256', 'strict_base64url' => true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'accepts a padded token by default' do
+      expect(JWT.decode(padded_token, secret, true, algorithm: 'HS256').first).to eq(payload)
+    end
+
+    it 'accepts an unpadded token' do
+      token = JWT.encode(payload, secret, 'HS256')
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', strict_base64url: true).first).to eq(payload)
+    end
+  end
+
   context 'when multiple algorithms given' do
     let(:token) { JWT.encode(payload, 'secret', 'HS256') }
 

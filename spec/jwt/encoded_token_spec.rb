@@ -829,4 +829,62 @@ RSpec.describe JWT::EncodedToken do
       end
     end
   end
+
+  describe 'strict_base64url' do
+    let(:hmac_secret) { 'a' * 32 }
+    let(:parts) { ['{"alg":"HS256","kid":"??"}', '{"sub":"?>?>"}'] }
+    let(:encodings) do
+      {
+        base64url: ->(data) { Base64.urlsafe_encode64(data, padding: false) },
+        padded: ->(data) { Base64.urlsafe_encode64(data) },
+        standard: ->(data) { Base64.strict_encode64(data).delete('=') }
+      }
+    end
+    let(:canonical_token) { token_with(nil, :base64url) }
+
+    def token_with(part_index, encoding)
+      encode = ->(index, data) { encodings.fetch(index == part_index ? encoding : :base64url).call(data) }
+      signing_input = parts.each_with_index.map { |data, index| encode.call(index, data) }.join('.')
+      "#{signing_input}.#{encode.call(2, OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+    end
+
+    def decode(jwt, **options)
+      described_class.new(jwt, **options).tap { |t| t.verify_signature!(algorithm: 'HS256', key: hmac_secret) }.unverified_payload
+    end
+
+    it 'accepts a token written in unpadded base64url' do
+      expect(decode(canonical_token, strict_base64url: true)).to eq('sub' => '?>?>')
+    end
+
+    { 0 => 'header', 1 => 'payload', 2 => 'signature' }.each do |index, part|
+      { padded: 'padded', standard: 'in the standard alphabet' }.each do |encoding, description|
+        context "when the #{part} is #{description}" do
+          let(:jwt) { token_with(index, encoding) }
+
+          it 'is accepted by default' do
+            expect(jwt).not_to eq(canonical_token)
+            expect(decode(jwt)).to eq('sub' => '?>?>')
+          end
+
+          it 'is rejected with strict_base64url' do
+            expect { decode(jwt, strict_base64url: true) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+          end
+        end
+      end
+    end
+
+    it 'rejects a padded detached payload' do
+      token = described_class.new(detached_payload_token.jwt, strict_base64url: true)
+      token.encoded_payload = "#{detached_payload_token.encoded_payload}="
+
+      expect { token.unverified_payload }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+    end
+
+    it 'does not check a payload that is not encoded' do
+      token = described_class.new('eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19..signature', strict_base64url: true)
+      token.encoded_payload = '{"foo": "bar"}'
+
+      expect(token.unverified_payload).to eq({ 'foo' => 'bar' })
+    end
+  end
 end
