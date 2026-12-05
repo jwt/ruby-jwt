@@ -849,6 +849,15 @@ RSpec.describe JWT do
         end.not_to output.to_stderr
       end
 
+      it 'prints no warning when the alg header only matches with Unicode case folding' do
+        signing_input = "#{JWT::Base64.url_encode(JWT::JSON.generate('alg' => "h\u017F256"))}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: 'HS256', key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
       it 'prints no warning when only the given algorithm is in another case' do
         token = JWT.encode(payload, hmac_secret, 'HS256')
 
