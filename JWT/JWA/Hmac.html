@@ -331,13 +331,15 @@ entropy for the algorithm's security level.</p>
 28
 29
 30
-31</pre>
+31
+32</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/jwt/jwa/hmac.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_sign'>sign</span><span class='lparen'>(</span><span class='label'>data:</span><span class='comma'>,</span> <span class='label'>signing_key:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_key!'>validate_key!</span><span class='lparen'>(</span><span class='id identifier rubyid_signing_key'>signing_key</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_message'>message</span><span class='op'>|</span> <span class='id identifier rubyid_raise_sign_error!'>raise_sign_error!</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_warn_about_short_key'>warn_about_short_key</span><span class='lparen'>(</span><span class='id identifier rubyid_signing_key'>signing_key</span><span class='rparen'>)</span>
 
   <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>HMAC</span><span class='period'>.</span><span class='id identifier rubyid_digest'>digest</span><span class='lparen'>(</span><span class='id identifier rubyid_digest'>digest</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='comma'>,</span> <span class='id identifier rubyid_signing_key'>signing_key</span><span class='comma'>,</span> <span class='id identifier rubyid_data'>data</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -361,19 +363,23 @@ entropy for the algorithm's security level.</p>
       <pre class="lines">
 
 
-33
 34
 35
 36
-37</pre>
+37
+38
+39
+40</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa/hmac.rb', line 33</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa/hmac.rb', line 34</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='label'>data:</span><span class='comma'>,</span> <span class='label'>signature:</span><span class='comma'>,</span> <span class='label'>verification_key:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_validate_key!'>validate_key!</span><span class='lparen'>(</span><span class='id identifier rubyid_verification_key'>verification_key</span><span class='rparen'>)</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_message'>message</span><span class='op'>|</span> <span class='id identifier rubyid_raise_verify_error!'>raise_verify_error!</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
 
-  <span class='const'><span class='object_link'><a href="Hmac/SecurityUtils.html" title="JWT::JWA::Hmac::SecurityUtils (module)">SecurityUtils</a></span></span><span class='period'>.</span><span class='id identifier rubyid_secure_compare'><span class='object_link'><a href="Hmac/SecurityUtils.html#secure_compare-class_method" title="JWT::JWA::Hmac::SecurityUtils.secure_compare (method)">secure_compare</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_signature'>signature</span><span class='comma'>,</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>HMAC</span><span class='period'>.</span><span class='id identifier rubyid_digest'>digest</span><span class='lparen'>(</span><span class='id identifier rubyid_digest'>digest</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='comma'>,</span> <span class='id identifier rubyid_verification_key'>verification_key</span><span class='comma'>,</span> <span class='id identifier rubyid_data'>data</span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="Hmac/SecurityUtils.html" title="JWT::JWA::Hmac::SecurityUtils (module)">SecurityUtils</a></span></span><span class='period'>.</span><span class='id identifier rubyid_secure_compare'><span class='object_link'><a href="Hmac/SecurityUtils.html#secure_compare-class_method" title="JWT::JWA::Hmac::SecurityUtils.secure_compare (method)">secure_compare</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_signature'>signature</span><span class='comma'>,</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>HMAC</span><span class='period'>.</span><span class='id identifier rubyid_digest'>digest</span><span class='lparen'>(</span><span class='id identifier rubyid_digest'>digest</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='comma'>,</span> <span class='id identifier rubyid_verification_key'>verification_key</span><span class='comma'>,</span> <span class='id identifier rubyid_data'>data</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_tap'>tap</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_valid'>valid</span><span class='op'>|</span>
+    <span class='id identifier rubyid_warn_about_short_key'>warn_about_short_key</span><span class='lparen'>(</span><span class='id identifier rubyid_verification_key'>verification_key</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_valid'>valid</span>
+  <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -385,7 +391,7 @@ entropy for the algorithm's security level.</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec  5 21:22:33 2026 by
+  Generated on Sat Dec  5 21:22:53 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>

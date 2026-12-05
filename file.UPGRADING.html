@@ -59,7 +59,18 @@
         <div class="clear"></div>
       </div>
 
-      <div id="content"><div id='filecontents'><h1 id="Upgrading_ruby_jwt_to____3_3_2">Upgrading ruby-jwt to &gt;= 3.3.2</h1>
+      <div id="content"><div id='filecontents'><h1 id="Upgrading_ruby_jwt_to____3_4_0">Upgrading ruby-jwt to &gt;= 3.4.0</h1>
+<h2 id="Deprecation_warnings_for_keys_and_tokens_the_next_major_version_will_reject">Deprecation warnings for keys and tokens the next major version will reject</h2>
+<p>These still work, but now print a deprecation warning:</p>
+<ul>
+<li><strong>HMAC secrets shorter than the hash output,</strong> when signing or verifying: 32 bytes for HS256, 48 for HS384 and 64 for HS512, as RFC 7518 requires. Replace the secret with a longer random one. To reject short secrets now, set <code>JWT.configuration.decode.enforce_hmac_key_length = true</code>. For a custom HMAC algorithm, such as <code>JWT::JWA::Hmac.new('HS1', OpenSSL::Digest::SHA1)</code>, the minimum is the length of its hash output. <code>enforce_hmac_key_length</code> now applies to it too, where it used to raise an <code>ArgumentError</code>.</li>
+<li><em><em>RSA keys shorter than 2048 bits, when verifying RS</em> and PS</em> tokens.** Signing with them already raises. If the tokens come from another service, it has to move to a longer key.</li>
+<li><strong>PS256, PS384 and PS512 signatures whose salt is not as long as the hash.</strong> RFC 7518 requires the hash length. ruby-jwt has always signed that way, so only tokens from other libraries can be affected.</li>
+<li><strong>An <code>alg</code> header that only matches when the case is ignored,</strong> such as <code>hs256</code> for HS256. Algorithm names are case-sensitive (RFC 7515). The <code>algorithm</code> option of <code>JWT.decode</code> and <code>JWT.encode</code> can stay in any case, because only the token's header is checked.</li>
+</ul>
+<p>When verifying, the warnings are printed only after the signature has verified, so a forged token doesn't print them. The exception is a token whose <code>alg</code> header is <code>none</code> in another case, such as <code>NONE</code>, when you allow the <code>none</code> algorithm.</p>
+<p>By default each warning is printed once. <code>JWT.configuration.deprecation_warnings = :warn</code> prints them every time, and <code>:silent</code> turns them off.</p>
+<h1 id="Upgrading_ruby_jwt_to____3_3_2">Upgrading ruby-jwt to &gt;= 3.3.2</h1>
 <h2 id="Claim_checks_fail_when_the_claim_is_missing">Claim checks fail when the claim is missing</h2>
 <p>The <code>iss</code> and <code>sub</code> checks no longer pass for a token that lacks the claim, and the <code>iss</code>, <code>aud</code>, <code>sub</code> and <code>jti</code> checks treat a payload that is not a Hash as having no claims. Each check raises its own error, such as <code>JWT::InvalidIssuerError</code>, instead of passing or raising a plain Ruby error.</p>
 <ul>
@@ -181,7 +192,7 @@
 <p>The gem was missing the Base64 encoding and decoding when representing and parsing a HMAC key as a JWK. This issue is now addressed. The added encoding will break compatibility with JWKs produced by older versions of the gem.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Dec  5 21:22:33 2026 by
+  Generated on Sat Dec  5 21:22:53 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
