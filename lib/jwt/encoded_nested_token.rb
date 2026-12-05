@@ -35,6 +35,7 @@ module JWT
     # @param max_depth [Integer] maximum number of layers, including the innermost JWT.
     # @param keys [Array<Hash>] key configuration per nesting level (outermost to innermost).
     # @param claims [Array<Symbol>, Hash, nil] claim verification options for the innermost token.
+    #   The `known_crit` option is checked on every layer, because each layer has its own crit header.
     # @return [Array<JWT::EncodedToken>] verified tokens from outermost to innermost.
     def verify!(keys:, claims: nil, max_depth: MAX_DEPTH)
       verify_signatures!(keys: keys, max_depth: max_depth)
@@ -69,10 +70,12 @@ module JWT
     # Verifies claims of the innermost token after signatures have been verified.
     #
     # @param claims [Array<Symbol>, Hash, nil] claim verification options for the innermost token.
+    #   The `known_crit` option is checked on every layer, because each layer has its own crit header.
     # @return [Array<JWT::EncodedToken>] verified tokens from outermost to innermost.
     def verify_claims!(claims: nil)
       raise JWT::TokenError, 'Verify nested token signatures before verifying claims' unless tokens
 
+      verify_outer_crit!(claims)
       innermost_token = tokens.last
       claims.is_a?(Array) ? innermost_token.verify_claims!(*claims) : innermost_token.verify_claims!(claims)
       tokens
@@ -85,6 +88,26 @@ module JWT
       raise JWT::IncorrectAlgorithm, 'Nested JWT verification requires a signing algorithm' if unsigned
 
       token.verify_signature!(algorithm: algorithm, **options)
+    end
+
+    # Like a failed claim check on a single token, a failed check on an outer layer
+    # leaves the innermost token's claims unverified.
+    def verify_outer_crit!(claims)
+      known_crits = known_crit_options(claims).map do |option|
+        Claims::KnownCrit.new(known_crits: option.is_a?(Hash) ? option[:known_crit] : nil)
+      end
+      tokens[0...-1].each do |token|
+        known_crits.each { |known_crit| known_crit.verify!(context: token) }
+      end
+    rescue StandardError
+      tokens.last.reset_claims_verification!
+      raise
+    end
+
+    def known_crit_options(claims)
+      (claims.is_a?(Array) ? claims : [claims]).select do |option|
+        option == :known_crit || (option.is_a?(Hash) && option.key?(:known_crit))
+      end
     end
 
     def validate_depth!(max_depth)
