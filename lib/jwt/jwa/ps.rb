@@ -21,6 +21,8 @@ module JWT
 
       def verify(data:, signature:, verification_key:)
         raise_verify_error!("The given key is a #{verification_key.class}. It has to be an OpenSSL::PKey::RSA instance") unless verification_key.is_a?(::OpenSSL::PKey::RSA)
+        # RFC 8017 section 8.1.2: the signature is exactly as long as the modulus.
+        return false unless signature.bytesize == verification_key.n.num_bytes
 
         verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :auto, mgf1_hash: digest_algorithm)
       rescue OpenSSL::PKey::PKeyError
