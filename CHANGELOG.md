@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.4.0](https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0) (2026-12-05)
+
+
+### Features
+
+* Add an opt-in known_crit check for critical headers ([#824](https://github.com/jwt/ruby-jwt/issues/824)) ([2ac099c](https://github.com/jwt/ruby-jwt/commit/2ac099ce7edabdac08a408fe60febfcb34f138bc))
+* Add an opt-in strict_base64url option to JWT::EncodedToken ([#825](https://github.com/jwt/ruby-jwt/issues/825)) ([ad9897c](https://github.com/jwt/ruby-jwt/commit/ad9897cb767237a8c412dd145313c0321f6b8e2e))
+* Add support for signing and verifying nested JWTs ([#712](https://github.com/jwt/ruby-jwt/issues/712)) ([b9ce04f](https://github.com/jwt/ruby-jwt/commit/b9ce04f26913a5fac5fe4cf7ab266fa5c643a19a))
+* Warn about alg headers that only match when the case is ignored ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+* Warn about HMAC secrets shorter than RFC 7518 requires and RSA keys under 2048 bits ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+* Warn about PSS signatures whose salt is not as long as the hash ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+
+
+### Fixes and enhancements
+
+* Accept a JWK as the verification key in JWT.decode ([#818](https://github.com/jwt/ruby-jwt/issues/818)) ([2651e5f](https://github.com/jwt/ruby-jwt/commit/2651e5f9ba39c6d84c8363fb281e4f803d465f66))
+* Reject ECDSA and RSA signatures of the wrong length ([#831](https://github.com/jwt/ruby-jwt/issues/831)) ([b64ae98](https://github.com/jwt/ruby-jwt/commit/b64ae98ac7f583d24fb679407552524c13cbdfb1))
+* Treat a cty header that isn't valid UTF-8 as not nested ([#829](https://github.com/jwt/ruby-jwt/issues/829)) ([9f2ec8f](https://github.com/jwt/ruby-jwt/commit/9f2ec8f499a0a0b92ada66baf36cc88e447877b5))
+* Use the hash length as the minimum key length for custom HMAC algorithms ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+
 ## [3.3.2](https://github.com/jwt/ruby-jwt/compare/v3.3.1...v3.3.2) (2026-11-28)
 
 
