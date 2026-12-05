@@ -662,6 +662,33 @@ You can specify claims that must be present for decoding to be successful. `JWT:
 JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS256' })
 ```
 
+### Critical header parameters
+
+The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
+
+```ruby
+encoded_token = JWT::EncodedToken.new(token)
+encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
+
+# Rejects every extension except b64
+encoded_token.verify_claims!({ known_crit: [] }, :exp)
+
+# Also accepts the extensions your application understands
+encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)
+```
+
+Claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
+
+`JWT.decode` takes the same `known_crit` option and checks it before the payload claims:
+
+```ruby
+JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+```
+
+In `JWT.decode`, leaving out `known_crit` or setting it to `nil` turns the check off. In `verify_claims!`, `known_crit: nil` is the same as `known_crit: []`.
+
+`JWT::EncodedNestedToken#verify!` checks `known_crit` on every layer, not only on the innermost token.
+
 ### X.509 certificates in x5c header
 
 A JWT signature can be verified using certificate(s) given in the `x5c` header. Before doing that, the trustworthiness of these certificate(s) must be established. This is done in accordance with RFC 5280 which (among other things) verifies the certificate(s) are issued by a trusted root certificate, the timestamps are valid, and none of the certificate(s) are revoked (i.e. being present in the root certificate's Certificate Revocation List).
