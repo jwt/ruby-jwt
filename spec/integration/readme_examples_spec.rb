@@ -47,6 +47,18 @@ RSpec.describe 'README.md code test' do
       expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ES256' }])
     end
 
+    it 'ML-DSA' do
+      skip 'ML-DSA requires OpenSSL 3.5 or later' unless ml_dsa_supported?
+
+      ml_dsa_private = OpenSSL::PKey.generate_key('ML-DSA-87')
+      ml_dsa_public  = OpenSSL::PKey.read(ml_dsa_private.public_to_der)
+
+      token = JWT.encode(payload, ml_dsa_private, 'ML-DSA-87')
+      decoded_token = JWT.decode(token, ml_dsa_public, true, { algorithm: 'ML-DSA-87' })
+
+      expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ML-DSA-87' }])
+    end
+
     if Gem::Version.new(OpenSSL::VERSION) >= Gem::Version.new('2.1')
       it 'RSASSA-PSS' do
         rsa_private = OpenSSL::PKey::RSA.generate(2048)
@@ -515,6 +527,22 @@ RSpec.describe 'README.md code test' do
           # Handle other token related issues e.g. no kid in header, no matching public key found etc.
         end
       end
+    end
+
+    it 'AKP (ML-DSA) keys' do
+      skip 'ML-DSA requires OpenSSL 3.5 or later' unless ml_dsa_supported?
+
+      payload = { data: 'test' }
+      jwk = JWT::JWK.new(OpenSSL::PKey.generate_key('ML-DSA-87'))
+
+      expect(jwk.export.keys).to contain_exactly(:kty, :alg, :pub, :kid)
+      expect(jwk.export).to include(kty: 'AKP', alg: 'ML-DSA-87')
+      expect(jwk.export(include_private: true).keys).to contain_exactly(:kty, :alg, :pub, :priv, :kid)
+
+      token = JWT.encode(payload, jwk, jwk[:alg], { kid: jwk[:kid] })
+      decoded_token = JWT.decode(token, nil, true, { algorithms: ['ML-DSA-87'], jwks: JWT::JWK::Set.new(jwk).export })
+
+      expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ML-DSA-87', 'kid' => jwk[:kid] }])
     end
 
     it 'JWK import and export' do
