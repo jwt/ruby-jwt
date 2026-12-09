@@ -6,25 +6,22 @@ require 'jwt/x5c_key_finder'
 module JWT
   # The Decode class is responsible for decoding and verifying JWT tokens.
   class Decode
-    # Order is very important - first check for string keys, next for symbols
-    ALGORITHM_KEYS = ['algorithm',
-                      :algorithm,
-                      'algorithms',
-                      :algorithms].freeze
+    # Order is very important - algorithm takes precedence over algorithms
+    ALGORITHM_KEYS = %i[algorithm algorithms].freeze
     # Initializes a new Decode instance.
     #
     # @param jwt [String] the JWT to decode.
     # @param key [String, Array<String>] the key(s) to use for verification.
     # @param verify [Boolean] whether to verify the token's signature.
-    # @param options [Hash] additional options for decoding and verification.
+    # @param options [Hash] additional options for decoding and verification. String keys are treated as Symbols.
     # @param keyfinder [Proc] an optional key finder block to dynamically find the key for verification.
     # @raise [JWT::Error] if decoding or verification fails.
     def initialize(jwt, key, verify, options, &keyfinder)
       raise JWT::MalformedTokenError, 'Nil JSON web token' unless jwt
 
-      @token = EncodedToken.new(jwt, strict_base64url: options[:strict_base64url] || options['strict_base64url'] || false)
+      @options = symbolize_keys(options)
+      @token = EncodedToken.new(jwt, strict_base64url: @options[:strict_base64url] || false)
       @key = key
-      @options = options
       @verify = verify
       @keyfinder = keyfinder
     end
@@ -49,6 +46,13 @@ module JWT
 
     attr_reader :token
 
+    # JWT.decode merges the caller's options over the Symbol keyed defaults, so a String key
+    # always comes from the caller and takes precedence over the same key as a Symbol.
+    def symbolize_keys(options)
+      string_keyed, rest = options.partition { |key, _value| key.is_a?(String) }
+      rest.to_h.merge(string_keyed.to_h.transform_keys(&:to_sym))
+    end
+
     def verify_signature
       return if none_algorithm?
 
@@ -58,7 +62,7 @@ module JWT
     end
 
     def verify_known_crit
-      known_crit = @options[:known_crit] || @options['known_crit']
+      known_crit = @options[:known_crit]
       token.verify_claims!(known_crit: known_crit) if known_crit
     end
 

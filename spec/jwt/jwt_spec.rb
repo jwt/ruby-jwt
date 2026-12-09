@@ -736,6 +736,54 @@ RSpec.describe JWT do
         end
       end
     end
+    context 'when the options use String keys' do
+      let(:token) { JWT.encode({ iss: 'issuer', aud: 'audience', sub: 'subject', jti: 'used' }, secret, 'HS256') }
+
+      [
+        [{ 'verify_iss' => true, 'iss' => 'other' }, JWT::InvalidIssuerError],
+        [{ 'verify_aud' => true, 'aud' => 'other' }, JWT::InvalidAudError],
+        [{ 'verify_sub' => true, 'sub' => 'other' }, JWT::InvalidSubError],
+        [{ 'verify_jti' => ->(jti) { jti != 'used' } }, JWT::InvalidJtiError],
+        [{ 'required_claims' => ['exp'] }, JWT::MissingRequiredClaim]
+      ].each do |options, error|
+        it "raises #{error} when given #{options.keys.join(' and ')}" do
+          expect { JWT.decode(token, secret, true, { 'algorithm' => 'HS256' }.merge(options)) }.to raise_error(error)
+        end
+      end
+
+      it 'decodes the token when the claims match' do
+        options = {
+          'algorithm' => 'HS256',
+          'verify_iss' => true, 'iss' => 'issuer',
+          'verify_aud' => true, 'aud' => 'audience',
+          'verify_sub' => true, 'sub' => 'subject',
+          'verify_jti' => ->(jti) { jti == 'used' },
+          'required_claims' => ['jti']
+        }
+
+        expect(JWT.decode(token, secret, true, options).first).to eq('iss' => 'issuer', 'aud' => 'audience', 'sub' => 'subject', 'jti' => 'used')
+      end
+
+      it 'uses the String key over the same key as a Symbol' do
+        expect { JWT.decode(token, secret, true, { algorithm: 'HS256', verify_iss: true, iss: 'issuer' }.merge('iss' => 'other')) }.to raise_error(JWT::InvalidIssuerError)
+      end
+
+      context 'when the token has expired' do
+        let(:token) { JWT.encode({ exp: Time.now.to_i - 10 }, secret, 'HS256') }
+
+        it 'raises JWT::ExpiredSignature by default' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256') }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'skips the expiration check when verify_expiration is false' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'verify_expiration' => false) }.not_to raise_error
+        end
+
+        it 'applies exp_leeway' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'exp_leeway' => 60) }.not_to raise_error
+        end
+      end
+    end
   end
 
   context 'when nil is passed as the token' do

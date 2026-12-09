@@ -28,7 +28,7 @@ module JWT
         # @api private
         def verify!(payload, options)
           VERIFIERS.each do |key, verifier_builder|
-            next unless options[key] || options[key.to_s]
+            next unless options[key]
 
             verifier_builder&.call(options)&.verify!(context: VerificationContext.new(payload: payload))
           end
