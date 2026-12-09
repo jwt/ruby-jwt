@@ -736,6 +736,78 @@ RSpec.describe JWT do
         end
       end
     end
+    context 'when the options use String keys' do
+      let(:token) { JWT.encode({ iss: 'issuer', aud: 'audience', sub: 'subject', jti: 'used' }, secret, 'HS256') }
+
+      [
+        [{ 'verify_iss' => true, 'iss' => 'other' }, JWT::InvalidIssuerError],
+        [{ 'verify_aud' => true, 'aud' => 'other' }, JWT::InvalidAudError],
+        [{ 'verify_sub' => true, 'sub' => 'other' }, JWT::InvalidSubError],
+        [{ 'verify_jti' => ->(jti) { jti != 'used' } }, JWT::InvalidJtiError],
+        [{ 'required_claims' => ['exp'] }, JWT::MissingRequiredClaim]
+      ].each do |options, error|
+        it "raises #{error} when given #{options.keys.join(' and ')}" do
+          expect { JWT.decode(token, secret, true, { 'algorithm' => 'HS256' }.merge(options)) }.to raise_error(error)
+        end
+      end
+
+      it 'decodes the token when the claims match' do
+        options = {
+          'algorithm' => 'HS256',
+          'verify_iss' => true, 'iss' => 'issuer',
+          'verify_aud' => true, 'aud' => 'audience',
+          'verify_sub' => true, 'sub' => 'subject',
+          'verify_jti' => ->(jti) { jti == 'used' },
+          'required_claims' => ['jti']
+        }
+
+        expect(JWT.decode(token, secret, true, options).first).to eq('iss' => 'issuer', 'aud' => 'audience', 'sub' => 'subject', 'jti' => 'used')
+      end
+
+      it 'uses the Symbol key over the same key as a String' do
+        options = { 'algorithm' => 'HS256', 'verify_aud' => true, 'aud' => 'audience' }.merge(aud: 'other')
+
+        expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::InvalidAudError)
+      end
+
+      it 'overrides the configured defaults' do
+        expect { JWT.decode(token, secret, true, 'algorithms' => ['HS384']) }.to raise_error(JWT::IncorrectAlgorithm)
+      end
+
+      it 'raises when JWT::Decode is used directly' do
+        decode = JWT::Decode.new(token, secret, true, 'algorithm' => 'HS256', 'verify_iss' => true, 'iss' => 'other')
+
+        expect { decode.decode_segments }.to raise_error(JWT::InvalidIssuerError)
+      end
+
+      context 'when the token has expired' do
+        let(:token) { JWT.encode({ exp: Time.now.to_i - 10 }, secret, 'HS256') }
+
+        it 'raises JWT::ExpiredSignature by default' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256') }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'skips the expiration check when verify_expiration is false' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'verify_expiration' => false) }.not_to raise_error
+        end
+
+        it 'applies exp_leeway' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'exp_leeway' => 60) }.not_to raise_error
+        end
+
+        it 'uses verify_expiration given as a Symbol over the same key as a String' do
+          options = { algorithm: 'HS256', verify_expiration: true }.merge('verify_expiration' => false)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'uses leeway given as a Symbol over the same key as a String' do
+          options = { 'algorithm' => 'HS256', 'leeway' => 3600 }.merge(leeway: 0)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
+        end
+      end
+    end
   end
 
   context 'when nil is passed as the token' do
@@ -1029,6 +1101,12 @@ RSpec.describe JWT do
 
     it 'accepts strict_base64url as a string key' do
       expect { JWT.decode(padded_token, secret, true, 'algorithm' => 'HS256', 'strict_base64url' => true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'uses strict_base64url given as a Symbol over the same key as a String' do
+      options = { algorithm: 'HS256', strict_base64url: true }.merge('strict_base64url' => false)
+
+      expect { JWT.decode(padded_token, secret, true, options) }.to raise_error(JWT::Base64DecodeError)
     end
 
     it 'accepts a padded token by default' do

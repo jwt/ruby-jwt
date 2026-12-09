@@ -367,7 +367,7 @@ RSpec.describe 'README.md code test' do
 
       expect do
         JWT.decode(token, hmac_secret, true, { 'sub' => 'sub', verify_sub: true, algorithm: 'HS256' })
-      end.not_to raise_error
+      end.to raise_error(JWT::InvalidSubError)
     end
 
     it 'standalone claim verification' do
