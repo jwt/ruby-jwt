@@ -47,6 +47,8 @@ Additionally the EdDSA algorithm is supported via the [jwt-eddsa gem](https://ru
 
 For safe cryptographic signing, you need to specify the algorithm in the options hash whenever you call `JWT.decode` to ensure that an attacker [cannot bypass the algorithm verification step](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/). **It is strongly recommended that you hard code the algorithm, as you may leave yourself vulnerable by dynamically picking the algorithm**
 
+The keys of the `JWT.decode` options hash are expected to be Symbols, as in the examples below. String keys, for example from options loaded from YAML or JSON, are converted to Symbols. If the same option is given both ways, the Symbol key is used. Only the top-level keys are converted.
+
 See [JSON Web Algorithms (JWA) 3.1. "alg" (Algorithm) Header Parameter Values for JWS](https://tools.ietf.org/html/rfc7518#section-3.1)
 
 ### **NONE**
