@@ -94,7 +94,7 @@
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_require'>require</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>jwt</span><span class='tstring_end'>&#39;</span></span>
 </code></pre>
 <h2 id="Algorithms_and_Usage">Algorithms and Usage</h2>
-<p>The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA and RSASSA-PSS algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.</p>
+<p>The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA, RSASSA-PSS, and ML-DSA algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.</p>
 <p>Additionally the EdDSA algorithm is supported via the <a href="https://rubygems.org/gems/jwt-eddsa">jwt-eddsa gem</a>.</p>
 <p>For safe cryptographic signing, you need to specify the algorithm in the options hash whenever you call <code>JWT.decode</code> to ensure that an attacker <a href="https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/">cannot bypass the algorithm verification step</a>. <strong>It is strongly recommended that you hard code the algorithm, as you may leave yourself vulnerable by dynamically picking the algorithm</strong></p>
 <p>The keys of the <code>JWT.decode</code> options hash are expected to be Symbols, as in the examples below. String keys, for example from options loaded from YAML or JSON, are converted to Symbols. If the same option is given both ways, the Symbol key is used. Only the top-level keys are converted.</p>
@@ -169,6 +169,26 @@
 <span class='comment'># =&gt; [
 </span><span class='comment'>#      {&quot;data&quot;=&gt;&quot;test&quot;}, # payload
 </span><span class='comment'>#      {&quot;alg&quot;=&gt;&quot;ES256&quot;} # header
+</span><span class='comment'>#    ]
+</span></code></pre>
+<h3 id="__ML_DSA__"><strong>ML-DSA</strong></h3>
+<ul>
+<li>ML-DSA-44 - ML-DSA with the ML-DSA-44 parameter set</li>
+<li>ML-DSA-65 - ML-DSA with the ML-DSA-65 parameter set</li>
+<li>ML-DSA-87 - ML-DSA with the ML-DSA-87 parameter set</li>
+</ul>
+<p>These are the post-quantum signature algorithms from FIPS 204, used as described in <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a>. They require OpenSSL 3.5 or later, and version 3.0 or later of the openssl gem.</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_payload'>payload</span>        <span class='op'>=</span> <span class='lbrace'>{</span> <span class='label'>data:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>test</span><span class='tstring_end'>&#39;</span></span> <span class='rbrace'>}</span>
+<span class='id identifier rubyid_ml_dsa_private'>ml_dsa_private</span> <span class='op'>=</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>PKey</span><span class='period'>.</span><span class='id identifier rubyid_generate_key'>generate_key</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>ML-DSA-87</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+<span class='id identifier rubyid_ml_dsa_public'>ml_dsa_public</span>  <span class='op'>=</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>PKey</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_ml_dsa_private'>ml_dsa_private</span><span class='period'>.</span><span class='id identifier rubyid_public_to_der'>public_to_der</span><span class='rparen'>)</span>
+
+<span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='period'>.</span><span class='id identifier rubyid_encode'><span class='object_link'><a href="JWT.html#encode-class_method" title="JWT.encode (method)">encode</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='id identifier rubyid_ml_dsa_private'>ml_dsa_private</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>ML-DSA-87</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+<span class='comment'># =&gt; &quot;eyJhbGciOiJNTC1EU0EtODcifQ.eyJkYXRhIjoidGVzdCJ9.teKOhluMzdYGGTvuFzDQTBUeXpztqlKl3gTjzwGOqL...&quot;
+</span>
+<span class='id identifier rubyid_decoded_token'>decoded_token</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='period'>.</span><span class='id identifier rubyid_decode'><span class='object_link'><a href="JWT.html#decode-class_method" title="JWT.decode (method)">decode</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_token'>token</span><span class='comma'>,</span> <span class='id identifier rubyid_ml_dsa_public'>ml_dsa_public</span><span class='comma'>,</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='lbrace'>{</span> <span class='label'>algorithm:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>ML-DSA-87</span><span class='tstring_end'>&#39;</span></span> <span class='rbrace'>}</span><span class='rparen'>)</span>
+<span class='comment'># =&gt; [
+</span><span class='comment'>#      {&quot;data&quot;=&gt;&quot;test&quot;}, # payload
+</span><span class='comment'>#      {&quot;alg&quot;=&gt;&quot;ML-DSA-87&quot;} # header
 </span><span class='comment'>#    ]
 </span></code></pre>
 <h3 id="__EdDSA__"><strong>EdDSA</strong></h3>
@@ -636,7 +656,7 @@ used. JWT supports these reserved claim names:</p>
 </span><span class='kw'>end</span>
 </code></pre>
 <h2 id="JSON_Web_Key__JWK_">JSON Web Key (JWK)</h2>
-<p>JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC and HMAC keys. OKP keys (Ed25519) are supported by the <a href="https://rubygems.org/gems/jwt-eddsa">jwt-eddsa gem</a>.</p>
+<p>JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC, HMAC and AKP (ML-DSA) keys. OKP keys (Ed25519) are supported by the <a href="https://rubygems.org/gems/jwt-eddsa">jwt-eddsa gem</a>.</p>
 <p>To encode a JWT using your JWK:</p>
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_optional_parameters'>optional_parameters</span> <span class='op'>=</span> <span class='lbrace'>{</span> <span class='label'>kid:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>my-kid</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>use:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>sig</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>alg:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>RS512</span><span class='tstring_end'>&#39;</span></span> <span class='rbrace'>}</span>
 <span class='id identifier rubyid_jwk'>jwk</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWT/JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>PKey</span><span class='op'>::</span><span class='const'>RSA</span><span class='period'>.</span><span class='id identifier rubyid_generate'>generate</span><span class='lparen'>(</span><span class='int'>2048</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_optional_parameters'>optional_parameters</span><span class='rparen'>)</span>
@@ -712,6 +732,18 @@ and export to either format with and without the private key included.</p>
 <span class='id identifier rubyid_jwks'>jwks</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWT/JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWT/JWK/Set.html" title="JWT::JWK::Set (class)">Set</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='id identifier rubyid_jwks_hash'>jwks_hash</span><span class='rparen'>)</span>
 <span class='id identifier rubyid_jwks_hash'>jwks_hash</span> <span class='op'>=</span> <span class='id identifier rubyid_jwks'>jwks</span><span class='period'>.</span><span class='id identifier rubyid_export'>export</span>
 </code></pre>
+<h3 id="AKP__ML_DSA__keys">AKP (ML-DSA) keys</h3>
+<p><a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a> uses the <code>AKP</code> key type for ML-DSA keys. The <code>alg</code> is part of the key, <code>pub</code> is the raw public key and <code>priv</code> is the 32 byte seed that the private key is generated from.</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_jwk'>jwk</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWT/JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>PKey</span><span class='period'>.</span><span class='id identifier rubyid_generate_key'>generate_key</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>ML-DSA-87</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+
+<span class='id identifier rubyid_jwk'>jwk</span><span class='period'>.</span><span class='id identifier rubyid_export'>export</span>
+<span class='comment'># =&gt; { kty: &quot;AKP&quot;, alg: &quot;ML-DSA-87&quot;, pub: &quot;...&quot;, kid: &quot;...&quot; }
+</span><span class='id identifier rubyid_jwk'>jwk</span><span class='period'>.</span><span class='id identifier rubyid_export'>export</span><span class='lparen'>(</span><span class='label'>include_private:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+<span class='comment'># =&gt; { kty: &quot;AKP&quot;, alg: &quot;ML-DSA-87&quot;, pub: &quot;...&quot;, priv: &quot;...&quot;, kid: &quot;...&quot; }
+</span>
+<span class='id identifier rubyid_token'>token</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='period'>.</span><span class='id identifier rubyid_encode'><span class='object_link'><a href="JWT.html#encode-class_method" title="JWT.encode (method)">encode</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_payload'>payload</span><span class='comma'>,</span> <span class='id identifier rubyid_jwk'>jwk</span><span class='comma'>,</span> <span class='id identifier rubyid_jwk'>jwk</span><span class='lbracket'>[</span><span class='symbol'>:alg</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='lbrace'>{</span> <span class='label'>kid:</span> <span class='id identifier rubyid_jwk'>jwk</span><span class='lbracket'>[</span><span class='symbol'>:kid</span><span class='rbracket'>]</span> <span class='rbrace'>}</span><span class='rparen'>)</span>
+</code></pre>
+<p>A private key that OpenSSL doesn't have the seed for (for example, one read from a PEM file that only has the expanded key) can still sign, but <code>export(include_private: true)</code> raises a <code>JWT::JWKError</code> for it.</p>
 <h3 id="Key_ID__kid__and_JWKs">Key ID (kid) and JWKs</h3>
 <p>The key id (kid) generation in the gem is a custom algorithm and not based on any standards.
 To use a standardized JWK thumbprint (RFC 7638) as the kid for JWKs a generator type can be specified in the global configuration
@@ -746,7 +778,7 @@ bundle exec appraisal rake test
 <p>See <a href="LICENSE">LICENSE</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Wed Dec  9 19:04:00 2026 by
+  Generated on Wed Dec  9 20:11:46 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
