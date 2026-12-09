@@ -97,6 +97,7 @@
 <p>The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA and RSASSA-PSS algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.</p>
 <p>Additionally the EdDSA algorithm is supported via the <a href="https://rubygems.org/gems/jwt-eddsa">jwt-eddsa gem</a>.</p>
 <p>For safe cryptographic signing, you need to specify the algorithm in the options hash whenever you call <code>JWT.decode</code> to ensure that an attacker <a href="https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/">cannot bypass the algorithm verification step</a>. <strong>It is strongly recommended that you hard code the algorithm, as you may leave yourself vulnerable by dynamically picking the algorithm</strong></p>
+<p>The keys of the <code>JWT.decode</code> options hash are expected to be Symbols, as in the examples below. String keys, for example from options loaded from YAML or JSON, are converted to Symbols. If the same option is given both ways, the Symbol key is used. Only the top-level keys are converted.</p>
 <p>See <a href="https://tools.ietf.org/html/rfc7518#section-3.1">JSON Web Algorithms (JWA) 3.1. &quot;alg&quot; (Algorithm) Header Parameter Values for JWS</a></p>
 <h3 id="__NONE__"><strong>NONE</strong></h3>
 <ul>
@@ -745,7 +746,7 @@ bundle exec appraisal rake test
 <p>See <a href="LICENSE">LICENSE</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Dec  5 21:38:17 2026 by
+  Generated on Wed Dec  9 19:04:00 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.46 (ruby-4.0.10).
 </div>
