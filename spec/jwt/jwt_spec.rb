@@ -764,8 +764,20 @@ RSpec.describe JWT do
         expect(JWT.decode(token, secret, true, options).first).to eq('iss' => 'issuer', 'aud' => 'audience', 'sub' => 'subject', 'jti' => 'used')
       end
 
-      it 'uses the String key over the same key as a Symbol' do
-        expect { JWT.decode(token, secret, true, { algorithm: 'HS256', verify_iss: true, iss: 'issuer' }.merge('iss' => 'other')) }.to raise_error(JWT::InvalidIssuerError)
+      it 'uses the Symbol key over the same key as a String' do
+        options = { 'algorithm' => 'HS256', 'verify_aud' => true, 'aud' => 'audience' }.merge(aud: 'other')
+
+        expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::InvalidAudError)
+      end
+
+      it 'overrides the configured defaults' do
+        expect { JWT.decode(token, secret, true, 'algorithms' => ['HS384']) }.to raise_error(JWT::IncorrectAlgorithm)
+      end
+
+      it 'raises when JWT::Decode is used directly' do
+        decode = JWT::Decode.new(token, secret, true, 'algorithm' => 'HS256', 'verify_iss' => true, 'iss' => 'other')
+
+        expect { decode.decode_segments }.to raise_error(JWT::InvalidIssuerError)
       end
 
       context 'when the token has expired' do
@@ -781,6 +793,18 @@ RSpec.describe JWT do
 
         it 'applies exp_leeway' do
           expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'exp_leeway' => 60) }.not_to raise_error
+        end
+
+        it 'uses verify_expiration given as a Symbol over the same key as a String' do
+          options = { algorithm: 'HS256', verify_expiration: true }.merge('verify_expiration' => false)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'uses leeway given as a Symbol over the same key as a String' do
+          options = { 'algorithm' => 'HS256', 'leeway' => 3600 }.merge(leeway: 0)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
         end
       end
     end
@@ -1077,6 +1101,12 @@ RSpec.describe JWT do
 
     it 'accepts strict_base64url as a string key' do
       expect { JWT.decode(padded_token, secret, true, 'algorithm' => 'HS256', 'strict_base64url' => true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'uses strict_base64url given as a Symbol over the same key as a String' do
+      options = { algorithm: 'HS256', strict_base64url: true }.merge('strict_base64url' => false)
+
+      expect { JWT.decode(padded_token, secret, true, options) }.to raise_error(JWT::Base64DecodeError)
     end
 
     it 'accepts a padded token by default' do
