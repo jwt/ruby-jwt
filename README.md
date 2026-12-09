@@ -41,7 +41,7 @@ require 'jwt'
 
 ## Algorithms and Usage
 
-The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA and RSASSA-PSS algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.
+The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA, RSASSA-PSS, and ML-DSA algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.
 
 Additionally the EdDSA algorithm is supported via the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
 
@@ -129,6 +129,29 @@ decoded_token = JWT.decode(token, ecdsa_public, true, { algorithm: 'ES256' })
 # => [
 #      {"data"=>"test"}, # payload
 #      {"alg"=>"ES256"} # header
+#    ]
+```
+
+### **ML-DSA**
+
+- ML-DSA-44 - ML-DSA with the ML-DSA-44 parameter set
+- ML-DSA-65 - ML-DSA with the ML-DSA-65 parameter set
+- ML-DSA-87 - ML-DSA with the ML-DSA-87 parameter set
+
+These are the post-quantum signature algorithms from FIPS 204, used as described in [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html). They require OpenSSL 3.5 or later, and version 3.0 or later of the openssl gem.
+
+```ruby
+payload        = { data: 'test' }
+ml_dsa_private = OpenSSL::PKey.generate_key('ML-DSA-87')
+ml_dsa_public  = OpenSSL::PKey.read(ml_dsa_private.public_to_der)
+
+token = JWT.encode(payload, ml_dsa_private, 'ML-DSA-87')
+# => "eyJhbGciOiJNTC1EU0EtODcifQ.eyJkYXRhIjoidGVzdCJ9.teKOhluMzdYGGTvuFzDQTBUeXpztqlKl3gTjzwGOqL..."
+
+decoded_token = JWT.decode(token, ml_dsa_public, true, { algorithm: 'ML-DSA-87' })
+# => [
+#      {"data"=>"test"}, # payload
+#      {"alg"=>"ML-DSA-87"} # header
 #    ]
 ```
 
@@ -733,7 +756,7 @@ end
 
 ## JSON Web Key (JWK)
 
-JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC and HMAC keys. OKP keys (Ed25519) are supported by the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
+JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC, HMAC and AKP (ML-DSA) keys. OKP keys (Ed25519) are supported by the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
 
 To encode a JWT using your JWK:
 
@@ -825,6 +848,23 @@ jwks_hash = { keys: [{ kty: 'oct', k: 'bXkkZWNyZXRLM3k', kid: 'my-kid' }] }
 jwks = JWT::JWK::Set.new(jwks_hash)
 jwks_hash = jwks.export
 ```
+
+### AKP (ML-DSA) keys
+
+[RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html) uses the `AKP` key type for ML-DSA keys. The `alg` is part of the key, `pub` is the raw public key and `priv` is the 32 byte seed that the private key is generated from.
+
+```ruby
+jwk = JWT::JWK.new(OpenSSL::PKey.generate_key('ML-DSA-87'))
+
+jwk.export
+# => { kty: "AKP", alg: "ML-DSA-87", pub: "...", kid: "..." }
+jwk.export(include_private: true)
+# => { kty: "AKP", alg: "ML-DSA-87", pub: "...", priv: "...", kid: "..." }
+
+token = JWT.encode(payload, jwk, jwk[:alg], { kid: jwk[:kid] })
+```
+
+A private key that OpenSSL doesn't have the seed for (for example, one read from a PEM file that only has the expanded key) can still sign, but `export(include_private: true)` raises a `JWT::JWKError` for it.
 
 ### Key ID (kid) and JWKs
 
