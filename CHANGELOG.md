@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0](https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0) (2026-12-10)
+
+
+### Features
+
+* Accept String keys for all JWT.decode options ([#833](https://github.com/jwt/ruby-jwt/issues/833)) ([f2a4991](https://github.com/jwt/ruby-jwt/commit/f2a49917fde3f09770fae68e6b1625746e1dbd1a))
+* Add the ML-DSA algorithms and the AKP key type (RFC 9964) ([#832](https://github.com/jwt/ruby-jwt/issues/832)) ([c1ac387](https://github.com/jwt/ruby-jwt/commit/c1ac387f6d4898cbd3456b1a4208950ba4812333))
+
 ## [3.4.0](https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0) (2026-12-05)
 
 
