@@ -841,6 +841,23 @@ RSpec.describe JWT do
     end
   end
 
+  context 'a token with an invalid UTF-8 byte sequence' do
+    let(:valid_token) { JWT.encode({ 'pay' => 'load' }, 'secret', 'HS256') }
+
+    it 'raises JWT::Base64DecodeError for an invalid byte in the header' do
+      token = "\xFF#{valid_token}".dup.force_encoding(Encoding::UTF_8)
+
+      expect { JWT.decode(token, 'secret', true, algorithm: 'HS256') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+      expect { JWT.decode(token, nil, false) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+    end
+
+    it 'raises JWT::Base64DecodeError for an invalid byte in the signature' do
+      token = "#{valid_token}\xFF".dup.force_encoding(Encoding::UTF_8)
+
+      expect { JWT.decode(token, 'secret', true, algorithm: 'HS256') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+    end
+  end
+
   context 'a token with two segments but does not require verifying' do
     it 'raises something else than "Not enough or too many segments"' do
       expect { JWT.decode('ThisIsNotAValidJWTToken.second', nil, false) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')

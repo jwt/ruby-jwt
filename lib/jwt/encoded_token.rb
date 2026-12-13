@@ -33,6 +33,10 @@ module JWT
     def initialize(jwt, strict_base64url: false)
       raise ArgumentError, 'Provided JWT must be a String' unless jwt.is_a?(String)
 
+      # String#split and String#count raise ArgumentError for a string with an invalid byte sequence.
+      # Handle such a token as binary so that it ends up as a JWT::Base64DecodeError.
+      jwt = jwt.b unless jwt.valid_encoding?
+
       @jwt = jwt
       @strict_base64url = strict_base64url
       @signature_verified = false

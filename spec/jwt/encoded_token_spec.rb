@@ -287,6 +287,14 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when the token has an invalid UTF-8 byte sequence' do
+      subject(:token) { described_class.new("#{encoded_token}\xFF".dup.force_encoding(Encoding::UTF_8)) }
+
+      it 'raises decode error' do
+        expect { token.verify_signature!(algorithm: 'HS256', key: 'secret') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+      end
+    end
+
     ['.extra', '.'].each do |suffix|
       context "when the token is followed by #{suffix.inspect}" do
         subject(:token) { described_class.new("#{encoded_token}#{suffix}") }
