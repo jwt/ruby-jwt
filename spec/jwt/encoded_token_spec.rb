@@ -544,6 +544,38 @@ RSpec.describe JWT::EncodedToken do
           expect(token.verify_signature!(algorithm: 'RS256', key: [es256_jwk, jwk])).to eq(nil)
         end
       end
+
+      context 'with a JWK without alg given with the JWK that supports the algorithm' do
+        let(:jwk_without_alg) { JWT::JWK.new(test_pkey('rsa-2048-wrong-public.pem')) }
+
+        it 'skips the JWK without alg when it is given first' do
+          expect(token.verify_signature!(algorithm: 'RS256', key: [jwk_without_alg, jwk])).to eq(nil)
+        end
+
+        it 'skips the JWK without alg when it is given last' do
+          expect(token.verify_signature!(algorithm: 'RS256', key: [jwk, jwk_without_alg])).to eq(nil)
+        end
+
+        it 'skips the JWK without alg when no algorithm is given' do
+          expect(token.verify_signature!(algorithm: [], key: [jwk_without_alg, jwk])).to eq(nil)
+        end
+
+        it 'skips the JWK without alg when a key finder returns both' do
+          expect(token.verify_signature!(algorithm: 'RS256', key_finder: ->(_token) { [jwk_without_alg, jwk] })).to eq(nil)
+        end
+      end
+
+      context 'with only a JWK without alg' do
+        let(:jwk_without_alg) { JWT::JWK.new(test_pkey('rsa-2048-public.pem')) }
+
+        it 'raises JWT::JWKError' do
+          expect { token.verify_signature!(algorithm: 'RS256', key: jwk_without_alg) }.to raise_error(JWT::JWKError, 'Could not resolve the JWA, the "alg" parameter is missing')
+        end
+
+        it 'raises JWT::JWKError when no algorithm is given' do
+          expect { token.verify_signature!(algorithm: [], key: jwk_without_alg) }.to raise_error(JWT::JWKError, 'Could not resolve the JWA, the "alg" parameter is missing')
+        end
+      end
     end
   end
 
