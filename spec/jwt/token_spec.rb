@@ -68,6 +68,44 @@ RSpec.describe JWT::Token do
         expect { token.sign!(key: 'secret') }.to raise_error(ArgumentError, /missing keyword/)
       end
     end
+
+    context 'when the signing input was read before signing' do
+      it 'signs the header with the alg header' do
+        token.signing_input
+        token.sign!(algorithm: 'HS256', key: 'secret')
+
+        expect(JWT::EncodedToken.new(token.jwt).header).to eq('alg' => 'HS256')
+        expect(JWT.decode(token.jwt, 'secret', true, algorithm: 'HS256')).to eq([payload, { 'alg' => 'HS256' }])
+      end
+    end
+
+    context 'when the encoded header was read before signing' do
+      let(:header) { { 'kid' => 'my-key' } }
+
+      it 'signs the header with the alg header' do
+        token.encoded_header
+        token.sign!(algorithm: 'HS256', key: 'secret')
+
+        expect(JWT::EncodedToken.new(token.jwt).header).to eq('kid' => 'my-key', 'alg' => 'HS256')
+      end
+    end
+
+    context 'when signing failed before' do
+      before do
+        expect { token.sign!(algorithm: 'HS256', key: nil) }.to raise_error(JWT::EncodeError, 'HMAC key expected to be a String')
+      end
+
+      it 'leaves the header as it was' do
+        expect(token.header).to eq({})
+      end
+
+      it 'can be signed with another algorithm' do
+        token.sign!(algorithm: 'HS384', key: 'secret')
+
+        expect(JWT::EncodedToken.new(token.jwt).header).to eq('alg' => 'HS384')
+        expect(JWT.decode(token.jwt, 'secret', true, algorithm: 'HS384')).to eq([payload, { 'alg' => 'HS384' }])
+      end
+    end
   end
 
   context 'when EC JWK is given as key' do

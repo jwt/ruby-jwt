@@ -95,9 +95,19 @@ module JWT
     def sign!(key:, algorithm:)
       raise ::JWT::EncodeError, 'Token already signed' if @signature
 
-      JWA.create_signer(algorithm: algorithm, key: key).tap do |signer|
+      signer = JWA.create_signer(algorithm: algorithm, key: key)
+      unsigned_header = header.dup
+
+      begin
         header.merge!(signer.jwa.header) { |_key, old, _new| old }
+        # The header or signing input may have been read before signing, so encode the final header again
+        @encoded_header = @signing_input = nil
         @signature = signer.sign(data: signing_input)
+      rescue StandardError
+        # Leave the token as it was, so it can be signed again, for example with another key or algorithm
+        header.replace(unsigned_header)
+        @encoded_header = @signing_input = nil
+        raise
       end
 
       nil
