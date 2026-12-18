@@ -15,7 +15,7 @@ module JWT
   # Version constants
   module VERSION
     MAJOR = 3 # x-release-please-major
-    MINOR = 4 # x-release-please-minor
+    MINOR = 5 # x-release-please-minor
     TINY  = 0 # x-release-please-patch
     PRE   = nil
 
