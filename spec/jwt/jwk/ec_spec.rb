@@ -100,6 +100,25 @@ RSpec.describe JWT::JWK::EC do
       end
     end
 
+    # RFC 7518 section 6.2.2.1: d is as long as the curve order, so a private key
+    # that starts with zero bytes keeps them
+    { 'P-256' => 32, 'P-256K' => 32, 'P-384' => 48, 'P-521' => 66 }.each do |crv, size|
+      context "when a #{crv} private key with leading zero bytes is exported" do
+        # The private key 1 has the generator as its public key
+        let(:keypair) do
+          generator = OpenSSL::PKey::EC::Group.new(described_class.to_openssl_curve(crv)).generator
+          x, y = generator.to_bn.to_s(2).unpack("xa#{size}a#{size}").map { |coordinate| JWT::Base64.url_encode(coordinate) }
+          described_class.new({ kty: 'EC', crv: crv, x: x, y: y, d: JWT::Base64.url_encode("\x01") }).keypair
+        end
+
+        it 'pads d to the length of the curve order' do
+          d = JWT::Base64.url_decode(described_class.new(keypair).export(include_private: true)[:d])
+
+          expect(d).to eq("#{"\x00" * (size - 1)}\x01")
+        end
+      end
+    end
+
     context 'when a common parameter is given' do
       let(:parameters) { { use: 'sig' } }
       let(:keypair) { ec_key }
