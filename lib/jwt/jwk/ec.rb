@@ -133,7 +133,9 @@ module JWT
 
       def parse_ec_key(key)
         crv, x_octets, y_octets = keypair_components(key)
+        # RFC 7518 section 6.2.2.1: d has the full length of the curve order, with the leading zeros
         octets = key.private_key&.to_bn&.to_s(BINARY)
+        octets = octets.rjust(x_octets.bytesize, ZERO_BYTE) if octets
         {
           kty: KTY,
           crv: crv,
