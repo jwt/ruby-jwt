@@ -74,7 +74,76 @@ module JWT
 
       def public_key_material?(key)
         binary = key.b
-        binary.match?(PUBLIC_KEY_BANNER) || binary.match?(OPENSSH_PUBLIC_KEY)
+        binary.match?(PUBLIC_KEY_BANNER) || binary.match?(OPENSSH_PUBLIC_KEY) ||
+          parseable_public_key?(binary) || public_jwk?(binary)
+      end
+
+      # The banner/OpenSSH checks above only see text encodings. Also reject
+      # binary DER (SPKI / certificate), bannerless base64 DER, and public
+      # JWK JSON, so the same public material cannot be used as an HMAC
+      # secret merely by changing its encoding. Private keys stay allowed,
+      # matching the existing PEM behaviour.
+      def parseable_public_key?(binary)
+        der_public_key?(binary) || der_public_key?(decode_base64(binary))
+      end
+
+      def der_public_key?(der)
+        return false if der.nil? || der.empty? || der.getbyte(0) != 0x30 # DER SEQUENCE
+
+        der_pkey?(der) || der_certificate?(der)
+      end
+
+      def der_pkey?(der)
+        pkey = OpenSSL::PKey.read(der)
+        !pkey.private? && pkey.public_to_der == der
+      rescue OpenSSL::OpenSSLError, ArgumentError
+        false
+      end
+
+      def der_certificate?(der)
+        OpenSSL::X509::Certificate.new(der).to_der == der
+      rescue OpenSSL::OpenSSLError, ArgumentError
+        false
+      end
+
+      def decode_base64(binary)
+        stripped = binary.gsub(/\s+/, '')
+        return nil unless stripped.match?(%r{\A[A-Za-z0-9+/]+={0,2}\z}) && (stripped.length % 4).zero?
+
+        ::Base64.strict_decode64(stripped)
+      rescue ArgumentError
+        nil
+      end
+
+      def public_jwk?(binary)
+        text = binary.strip
+        return false unless text.start_with?('{')
+
+        jwk = ::JSON.parse(text)
+        return false unless jwk.is_a?(Hash)
+
+        case jwk['kty']
+        when 'RSA', 'EC', 'OKP'
+          # Public parameters present and no private component.
+          asymmetric_public_jwk?(jwk)
+        when 'oct'
+          oct_jwk_public_key?(jwk)
+        else
+          false
+        end
+      rescue ::JSON::ParserError, ArgumentError
+        false
+      end
+
+      def asymmetric_public_jwk?(jwk)
+        (jwk.key?('n') || jwk.key?('x')) && !jwk.key?('d')
+      end
+
+      def oct_jwk_public_key?(jwk)
+        k = jwk['k']
+        k.is_a?(String) && der_public_key?(::Base64.urlsafe_decode64(k))
+      rescue ArgumentError
+        false
       end
 
       # Copy of https://github.com/rails/rails/blob/v7.0.3.1/activesupport/lib/active_support/security_utils.rb

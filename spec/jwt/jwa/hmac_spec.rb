@@ -211,7 +211,27 @@ RSpec.describe JWT::JWA::Hmac do
         'an OpenSSH ECDSA public key' => -> { 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAA user@host' },
         'an OpenSSH security key' => -> { 'sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29t user@host' },
         'an OpenSSH certificate' => -> { 'ssh-ed25519-cert-v01@openssh.com AAAAIHNzaC1lZDI1NTE5LWNlcnQ user@host' },
-        'an authorized_keys line with options' => -> { 'from="10.0.0.1",no-pty ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB user@host' }
+        'an authorized_keys line with options' => -> { 'from="10.0.0.1",no-pty ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB user@host' },
+        'an RSA public key in DER' => -> { test_pkey('rsa-2048-private.pem').public_key.to_der },
+        'an EC public key in DER' => -> { test_pkey('ec256-public.pem').to_der },
+        'a bannerless base64 RSA public key' => -> { ::Base64.strict_encode64(test_pkey('rsa-2048-private.pem').public_key.to_der) },
+        'an X.509 certificate in DER' => lambda {
+          key = test_pkey('rsa-2048-private.pem')
+          cert = OpenSSL::X509::Certificate.new
+          cert.version = 2
+          cert.serial = 1
+          cert.subject = cert.issuer = OpenSSL::X509::Name.parse('/CN=test')
+          cert.public_key = key.public_key
+          cert.not_before = Time.now
+          cert.not_after = Time.now + 3600
+          cert.sign(key, OpenSSL::Digest.new('SHA256'))
+          cert.to_der
+        },
+        'a public RSA JWK' => -> { ::JSON.generate(JWT::JWK.new(test_pkey('rsa-2048-private.pem').public_key).export) },
+        'an oct JWK wrapping DER public key bytes' => lambda {
+          der = test_pkey('rsa-2048-private.pem').public_key.to_der
+          ::JSON.generate('kty' => 'oct', 'k' => ::Base64.urlsafe_encode64(der, padding: false))
+        }
       }.each do |description, key|
         context "when it is #{description}" do
           let(:hmac_secret) { instance_exec(&key) }
@@ -233,6 +253,8 @@ RSpec.describe JWT::JWA::Hmac do
         'an OpenSSH key type without key data' => -> { 'ssh-rsa' },
         'dashes that are not a PEM banner' => -> { '-----not-a-pem-banner-----' },
         'an RSA private key in PEM' => -> { test_pkey('rsa-2048-private.pem').to_pem },
+        'an RSA private key in DER' => -> { test_pkey('rsa-2048-private.pem').to_der },
+        'a JSON secret without a public kty' => -> { '{"kty":"oct","k":"c2VjcmV0"}' },
         'an OpenSSH private key' => -> { "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----\n" },
         'a secret that is not valid UTF-8' => -> { "\xFF\xFEnot utf-8".dup.force_encoding('UTF-8') }
       }.each do |description, key|
