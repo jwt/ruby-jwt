@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.5.0](https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0) (2026-12-18)
+
+
+### Features
+
+* Accept String keys for all JWT.decode options ([#833](https://github.com/jwt/ruby-jwt/issues/833)) ([f2a4991](https://github.com/jwt/ruby-jwt/commit/f2a49917fde3f09770fae68e6b1625746e1dbd1a))
+* Add the ML-DSA algorithms and the AKP key type (RFC 9964) ([#832](https://github.com/jwt/ruby-jwt/issues/832)) ([c1ac387](https://github.com/jwt/ruby-jwt/commit/c1ac387f6d4898cbd3456b1a4208950ba4812333))
+
+
+### Fixes and enhancements
+
+* Export EC JWK private keys with the full length of the curve order ([#841](https://github.com/jwt/ruby-jwt/issues/841)) ([bea3daf](https://github.com/jwt/ruby-jwt/commit/bea3daffb762bb377c90b89e0ce37a847ef53258))
+* Raise JWT::Base64DecodeError for a token that isn't valid UTF-8 ([#836](https://github.com/jwt/ruby-jwt/issues/836)) ([683b3ee](https://github.com/jwt/ruby-jwt/commit/683b3eeb37d8f31bc523bf1a1ee905d28dc0f7c3))
+* Sign the final header in Token#sign! ([#837](https://github.com/jwt/ruby-jwt/issues/837)) ([6e79bce](https://github.com/jwt/ruby-jwt/commit/6e79bcebc8e106d182893114ecc32fd4e256365e))
+
 ## [3.4.0](https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0) (2026-12-05)
 
 
