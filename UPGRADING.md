@@ -1,3 +1,11 @@
+# Upgrading ruby-jwt to >= 3.5.0
+
+## JWK equality compares key material in addition to `kid`
+
+`JWT::JWK::KeyBase#==`, `#eql?`, `#hash` and `#<=>` previously compared only `kid`, so two different keys sharing the same `kid` were treated as equal by `==`, `JWT::JWK::Set#include?`, `JWT::JWK::Set#==` and `JWT::JWK::Set#uniq!`.
+
+They now compare the key's cryptographic members (`members`) alongside `kid`. Two representations of the same key with the same `kid` (including a private key and its public export) remain equal, while distinct keys that happen to share a `kid` no longer compare as equal or get deduplicated by `uniq!`.
+
 # Upgrading ruby-jwt to >= 3.4.0
 
 ## Deprecation warnings for keys and tokens the next major version will reject

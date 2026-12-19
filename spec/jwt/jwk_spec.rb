@@ -129,4 +129,76 @@ RSpec.describe JWT::JWK do
       expect { subject[:kty] = 'something' }.to raise_error(ArgumentError)
     end
   end
+
+  describe 'equality, hashing, and comparison' do
+    let(:other_rsa_key) { test_pkey('rsa-2048-wrong-public.pem') }
+    let(:other_ec_key) { test_pkey('ec384-private.pem') }
+
+    it 'treats a private key and its public export with the same kid as equal' do
+      private_jwk = described_class.new(rsa_key, kid: 'same-kid')
+      public_jwk = described_class.import(private_jwk.export)
+
+      expect(private_jwk == public_jwk).to eq(true)
+      expect(private_jwk.eql?(public_jwk)).to eq(true)
+      expect(private_jwk.hash).to eq(public_jwk.hash)
+      expect(private_jwk <=> public_jwk).to eq(0)
+    end
+
+    it 'treats different RSA keys with the same kid as unequal' do
+      jwk1 = described_class.new(rsa_key, kid: 'same-kid')
+      jwk2 = described_class.new(other_rsa_key, kid: 'same-kid')
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1.eql?(jwk2)).to eq(false)
+      expect(jwk1 <=> jwk2).not_to eq(0)
+      expect([jwk1 <=> jwk2, jwk2 <=> jwk1]).to contain_exactly(-1, 1)
+    end
+
+    it 'treats different EC keys with the same kid as unequal' do
+      jwk1 = described_class.new(ec_key, kid: 'same-kid')
+      jwk2 = described_class.new(other_ec_key, kid: 'same-kid')
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1.eql?(jwk2)).to eq(false)
+      expect(jwk1 <=> jwk2).not_to eq(0)
+    end
+
+    it 'treats different HMAC keys with the same kid as unequal' do
+      jwk1 = described_class.new('secret-one', kid: 'same-kid')
+      jwk2 = described_class.new('secret-two', kid: 'same-kid')
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1.eql?(jwk2)).to eq(false)
+      expect(jwk1 <=> jwk2).not_to eq(0)
+    end
+
+    it 'treats keys of different types with the same kid as unequal' do
+      rsa_jwk = described_class.new(rsa_key, kid: 'same-kid')
+      ec_jwk = described_class.new(ec_key, kid: 'same-kid')
+      hmac_jwk = described_class.new('secret', kid: 'same-kid')
+
+      expect(rsa_jwk == ec_jwk).to eq(false)
+      expect(rsa_jwk == hmac_jwk).to eq(false)
+      expect(ec_jwk == hmac_jwk).to eq(false)
+      expect([rsa_jwk <=> ec_jwk, ec_jwk <=> rsa_jwk]).to contain_exactly(-1, 1)
+    end
+
+    it 'works on frozen imported JWKs without raising FrozenError' do
+      jwk1 = described_class.import(described_class.new(rsa_key, kid: 'same-kid').export).freeze
+      jwk2 = described_class.import(described_class.new(other_rsa_key, kid: 'same-kid').export).freeze
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1 == jwk1.dup).to eq(true)
+      expect(jwk1.hash).to eq(jwk1.dup.hash)
+      expect(jwk1 <=> jwk2).not_to eq(0)
+    end
+
+    it 'treats the same key with different kids as unequal' do
+      jwk1 = described_class.new(rsa_key, kid: 'kid-1')
+      jwk2 = described_class.new(rsa_key, kid: 'kid-2')
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1 <=> jwk2).to eq(-1)
+    end
+  end
 end

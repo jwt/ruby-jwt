@@ -169,6 +169,21 @@ RSpec.describe JWT::JWK::Set do
       jwks2 = described_class.new(jwk2)
       expect(jwks1).not_to eql(jwks2)
     end
+
+    it 'treats sets with different keys sharing the same kid as unequal' do
+      jwk1 = JWT::JWK.new(test_pkey('rsa-2048-public.pem'), kid: 'shared')
+      jwk2 = JWT::JWK.new(test_pkey('rsa-2048-wrong-public.pem'), kid: 'shared')
+
+      expect(described_class.new(jwk1)).not_to eq(described_class.new(jwk2))
+      expect(described_class.new(jwk1)).not_to include(jwk2)
+    end
+
+    it 'treats sets containing the same colliding-kid keys in different orders as equal' do
+      jwk1 = JWT::JWK.new(test_pkey('rsa-2048-public.pem'), kid: 'shared')
+      jwk2 = JWT::JWK.new(test_pkey('rsa-2048-wrong-public.pem'), kid: 'shared')
+
+      expect(described_class.new([jwk1, jwk2])).to eq(described_class.new([jwk2, jwk1]))
+    end
   end
 
   # TODO: No idea why this does not work. eql? returns true for the two elements,
@@ -180,6 +195,14 @@ RSpec.describe JWT::JWK::Set do
       jwks = described_class.new([jwk, jwk2])
       jwks.uniq!
       expect(jwks.keys.size).to eql(1)
+    end
+
+    it 'keeps distinct keys that share the same kid' do
+      jwk1 = JWT::JWK.new(test_pkey('rsa-2048-public.pem'), kid: 'shared')
+      jwk2 = JWT::JWK.new(test_pkey('rsa-2048-wrong-public.pem'), kid: 'shared')
+      jwks = described_class.new([jwk1, jwk2])
+      jwks.uniq!
+      expect(jwks.keys.size).to eql(2)
     end
   end
 
