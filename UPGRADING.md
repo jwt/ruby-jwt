@@ -13,11 +13,13 @@ This is a bug fix rather than a breaking major change: both methods are document
 - **Maximum chain length:** chains longer than 10 certificates (`JWT::X5cKeyFinder::MAX_CHAIN_LENGTH`) raise `JWT::MalformedTokenError` before any certificates are decoded.
 - **Leaf certificate `keyUsage`:** if the leaf certificate includes a `keyUsage` extension, it must permit `digitalSignature` or `nonRepudiation` (RFC 5280 section 4.2.1.3). Encryption-only or CA-only certificates (`keyEncipherment`, `keyCertSign`, `cRLSign`, etc.) now raise `JWT::VerificationError`. Certificates without a `keyUsage` extension continue to be accepted.
 
-## JWK equality compares key material in addition to `kid`
+## `iss`, `aud` and `sub` checks fail when the expected value is `nil`
 
-`JWT::JWK::KeyBase#==`, `#eql?`, `#hash` and `#<=>` previously compared only `kid`, so two different keys sharing the same `kid` were treated as equal by `==`, `JWT::JWK::Set#include?`, `JWT::JWK::Set#==` and `JWT::JWK::Set#uniq!`.
+In `JWT.decode`, enabling `verify_iss`, `verify_aud` or `verify_sub` alongside an explicit `nil` expected value (for example, `iss: ENV['JWT_ISSUER']` when the environment variable is unset) previously skipped the check and accepted every token. It now fails closed with `JWT::InvalidIssuerError`, `JWT::InvalidAudError` or `JWT::InvalidSubError`. Passing `false` as the expected value also raises the claim error instead of `NoMethodError`.
 
-They now compare the key's encoded cryptographic `members` alongside `kid`. Two representations with the same `kid` and identical `members` (including a private key and its public export) remain equal, while distinct keys sharing a `kid`—or the same key encoded differently in JWK parameters (for example, padded vs unpadded base64 or `P-256K` vs `secp256k1`)—no longer compare as equal or get deduplicated by `uniq!`.
+When `verify_iss`, `verify_aud` or `verify_sub` is enabled and the corresponding `iss`, `aud` or `sub` option is omitted altogether, the check is still skipped for backwards compatibility, but now prints a deprecation warning:
+
+- **Enabling `verify_iss`, `verify_aud` or `verify_sub` without passing `iss`, `aud` or `sub`.** Pass the expected value, or set the `verify_*` option to `false`. This will raise in the next major version of ruby-jwt.
 
 # Upgrading ruby-jwt to >= 3.4.0
 
