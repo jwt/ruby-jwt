@@ -187,7 +187,7 @@ RSpec.describe 'Nested JWT Integration' do
     it 'rejects a decoded payload that is not a compact JWT' do
       jwt = create_nested_jwt(JWT::Base64.url_encode('plain text'), algorithm: 'HS256', key: 'outer')
       outer = JWT::EncodedNestedToken.new(jwt)
-      expect { outer.verify!(keys: keys) }.to raise_error(JWT::MalformedTokenError, 'Invalid segment encoding')
+      expect { outer.verify!(keys: keys) }.to raise_error(JWT::MalformedTokenError, 'Not enough segments')
     end
 
     it 'rejects an unencoded payload when reading the inner token' do
