@@ -14,11 +14,11 @@ module JWT
       VERIFIERS = {
         verify_expiration: ->(options) { Claims::Expiration.new(leeway: options[:exp_leeway] || options[:leeway]) },
         verify_not_before: ->(options) { Claims::NotBefore.new(leeway: options[:nbf_leeway] || options[:leeway]) },
-        verify_iss: ->(options) { options[:iss] && Claims::Issuer.new(issuers: options[:iss]) },
+        verify_iss: ->(options) { build_expected_verifier(options, :iss) { |expected| Claims::Issuer.new(issuers: expected) } },
         verify_iat: ->(options) { Claims::IssuedAt.new(leeway: options[:verify_iat].is_a?(Hash) ? options[:verify_iat][:leeway] : nil) },
         verify_jti: ->(options) { Claims::JwtId.new(validator: options[:verify_jti]) },
-        verify_aud: ->(options) { options[:aud] && Claims::Audience.new(expected_audience: options[:aud]) },
-        verify_sub: ->(options) { options[:sub] && Claims::Subject.new(expected_subject: options[:sub]) },
+        verify_aud: ->(options) { build_expected_verifier(options, :aud) { |expected| Claims::Audience.new(expected_audience: expected) } },
+        verify_sub: ->(options) { build_expected_verifier(options, :sub) { |expected| Claims::Subject.new(expected_subject: expected) } },
         required_claims: ->(options) { Claims::Required.new(required_claims: options[:required_claims]) }
       }.freeze
 
@@ -33,6 +33,17 @@ module JWT
             verifier_builder&.call(options)&.verify!(context: VerificationContext.new(payload: payload))
           end
           nil
+        end
+
+        private
+
+        def build_expected_verifier(options, claim)
+          unless options.key?(claim)
+            Deprecations.warning("Enabling verify_#{claim} without the #{claim} option is deprecated and will be rejected in the next major version of ruby-jwt.")
+            return nil
+          end
+
+          yield(options[claim] || nil)
         end
       end
     end
