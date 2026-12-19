@@ -46,10 +46,94 @@ RSpec.describe JWT::JWK::EC do
   end
 
   describe '#public_key' do
-    subject(:jwk) { described_class.new(ec_key) }
+    context 'when the JWK has a private key' do
+      %w[prime256v1 secp256k1 secp384r1 secp521r1].each do |curve|
+        context "with curve #{curve}" do
+          let(:curve_key) { OpenSSL::PKey::EC.generate(curve) }
+          let(:jwk) { described_class.new(curve_key) }
 
-    it 'returns the key' do
-      expect(jwk.public_key).to eq(ec_key)
+          it 'returns a public-only key matching the curve and point' do
+            key = jwk.public_key
+
+            expect(key).to be_a(OpenSSL::PKey::EC)
+            expect(key.private_key?).to eq(false)
+            expect(key.public_key?).to eq(true)
+            expect(key.group.curve_name).to eq(curve)
+            expect(key.public_key).to eq(curve_key.public_key)
+            expect(key.to_pem).to include('BEGIN PUBLIC KEY')
+            expect(key.to_pem).not_to include('PRIVATE KEY')
+          end
+
+          it 'verifies tokens signed by the JWK and cannot be used to sign' do
+            alg = JWT::JWA::Ecdsa.curve_by_name(curve)[:algorithm]
+            token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, alg)
+
+            expect(JWT.decode(token, jwk.public_key, true, algorithm: alg).first).to eq('data' => 'test')
+            expect { JWT.encode({ 'data' => 'test' }, jwk.public_key, alg) }.to raise_error(JWT::EncodeError, 'The given key is not a private key')
+          end
+        end
+      end
+    end
+
+    context 'when the JWK has only a public key' do
+      let(:public_ec_key) { test_pkey('ec256-public.pem') }
+      subject(:jwk) { described_class.new(public_ec_key) }
+
+      it 'returns the public key' do
+        expect(jwk.public_key).to eq(public_ec_key)
+        expect(jwk.public_key.private_key?).to eq(false)
+      end
+    end
+  end
+
+  describe '#verify_key' do
+    context 'when the JWK has a private key' do
+      subject(:jwk) { described_class.new(ec_key) }
+
+      it 'returns a public-only key without the private part' do
+        key = jwk.verify_key
+
+        expect(key).to be_a(OpenSSL::PKey::EC)
+        expect(key.private_key?).to eq(false)
+        expect(key.public_key?).to eq(true)
+        expect(key.public_key).to eq(ec_key.public_key)
+        expect(key.to_pem).to include('BEGIN PUBLIC KEY')
+        expect(key.to_pem).not_to include('PRIVATE KEY')
+      end
+
+      it 'verifies tokens signed by the JWK and cannot be used to sign' do
+        token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, 'ES384')
+
+        expect(JWT.decode(token, jwk.verify_key, true, algorithm: 'ES384').first).to eq('data' => 'test')
+        expect { JWT.encode({ 'data' => 'test' }, jwk.verify_key, 'ES384') }.to raise_error(JWT::EncodeError, 'The given key is not a private key')
+      end
+    end
+
+    context 'when the JWK is frozen' do
+      it 'returns a public-only key without raising FrozenError' do
+        jwk = described_class.new(ec_key).freeze
+
+        expect(jwk.public_key.private_key?).to eq(false)
+        expect(jwk.verify_key.private_key?).to eq(false)
+      end
+
+      it 'works when decoding with a frozen JWK in a JWKS' do
+        jwk = described_class.new(ec_key).freeze
+        token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, 'ES384', kid: jwk.kid)
+        jwks = JWT::JWK::Set.new(jwk).freeze
+
+        expect(JWT.decode(token, nil, true, algorithms: ['ES384'], jwks: jwks).first).to eq('data' => 'test')
+      end
+    end
+
+    context 'when the JWK is imported from a private JWK hash' do
+      subject(:jwk) { described_class.import(described_class.new(ec_key).export(include_private: true)) }
+
+      it 'returns a public-only key' do
+        expect(jwk.private?).to eq(true)
+        expect(jwk.verify_key.private_key?).to eq(false)
+        expect(jwk.verify_key.public_key).to eq(ec_key.public_key)
+      end
     end
   end
 
