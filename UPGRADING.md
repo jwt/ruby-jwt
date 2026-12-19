@@ -1,3 +1,11 @@
+# Upgrading ruby-jwt to >= 3.5.0
+
+## `enforce_hmac_key_length` is rejected as a per-call `JWT.decode` option
+
+`enforce_hmac_key_length` is a global configuration setting read during HMAC signing and verification (`JWT.configuration.decode.enforce_hmac_key_length`). Previously it was also included in `DecodeConfiguration#to_h`, so passing `enforce_hmac_key_length: true` (or `false`) in the options hash of `JWT.decode` appeared valid but was silently ignored.
+
+Passing `enforce_hmac_key_length` to `JWT.decode` now raises `ArgumentError`. Configure it globally via `JWT.configuration.decode.enforce_hmac_key_length = true` instead.
+
 # Upgrading ruby-jwt to >= 3.4.0
 
 ## Deprecation warnings for keys and tokens the next major version will reject

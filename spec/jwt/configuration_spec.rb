@@ -16,4 +16,12 @@ RSpec.describe JWT do
       expect(described_class.configuration.decode.verify_expiration).to eq(false)
     end
   end
+
+  describe 'JWT.configuration.decode.to_h' do
+    it 'does not include the global-only enforce_hmac_key_length setting' do
+      described_class.configuration.decode.enforce_hmac_key_length = true
+
+      expect(described_class.configuration.decode.to_h).not_to have_key(:enforce_hmac_key_length)
+    end
+  end
 end
