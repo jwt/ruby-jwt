@@ -1271,4 +1271,24 @@ RSpec.describe JWT do
       expect { JWT.decode(token, 'secret', true, algorithm: 'invalid-HS256') }.to raise_error(JWT::IncorrectAlgorithm, 'Expected a different algorithm')
     end
   end
+
+  context 'when algorithm or algorithms is explicitly nil or false' do
+    let(:token) { JWT.encode(payload, secret, 'HS256') }
+
+    [
+      { algorithm: nil },
+      { algorithm: false },
+      { 'algorithm' => nil },
+      { 'algorithm' => false },
+      { algorithms: nil },
+      { algorithms: false },
+      { 'algorithms' => nil }
+    ].each do |option|
+      it "raises JWT::IncorrectAlgorithm instead of falling back to HS256 for #{option.inspect}" do
+        expect do
+          JWT.decode(token, secret, true, option)
+        end.to raise_error(JWT::IncorrectAlgorithm, 'An algorithm must be specified')
+      end
+    end
+  end
 end
