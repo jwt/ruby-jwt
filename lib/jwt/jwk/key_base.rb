@@ -27,7 +27,7 @@ module JWT
       end
 
       def hash
-        [self[:kid], key_members].hash
+        [self[:kid], members].hash
       end
 
       def [](key)
@@ -39,7 +39,7 @@ module JWT
       end
 
       def ==(other)
-        other.is_a?(::JWT::JWK::KeyBase) && self[:kid] == other[:kid] && key_members == other.key_members
+        other.is_a?(::JWT::JWK::KeyBase) && self[:kid] == other[:kid] && members == other.members
       end
 
       def verify(**kwargs)
@@ -62,7 +62,7 @@ module JWT
         cmp = self[:kid] <=> other[:kid]
         return cmp unless cmp&.zero?
 
-        canonical_members <=> other.canonical_members
+        canonical_members(self) <=> canonical_members(other)
       end
 
       def jwa
@@ -75,14 +75,10 @@ module JWT
 
       attr_reader :parameters
 
-      protected
+      private
 
-      def key_members
-        respond_to?(:members) ? members : parameters
-      end
-
-      def canonical_members
-        key_members.map { |k, v| [k.to_s, v.class.name.to_s, v.to_s] }.sort
+      def canonical_members(jwk)
+        jwk.members.map { |k, v| [k.to_s, v.class.name.to_s, v.to_s] }.sort
       end
     end
   end

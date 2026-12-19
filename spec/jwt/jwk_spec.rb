@@ -132,7 +132,7 @@ RSpec.describe JWT::JWK do
 
   describe 'equality, hashing, and comparison' do
     let(:other_rsa_key) { test_pkey('rsa-2048-wrong-public.pem') }
-    let(:other_ec_key) { test_pkey('ec384-private.pem') }
+    let(:other_ec_key) { OpenSSL::PKey::EC.generate('secp256k1') }
 
     it 'treats a private key and its public export with the same kid as equal' do
       private_jwk = described_class.new(rsa_key, kid: 'same-kid')
