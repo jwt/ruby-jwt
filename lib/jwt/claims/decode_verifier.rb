@@ -39,10 +39,12 @@ module JWT
 
         def build_expected_verifier(options, claim)
           unless options.key?(claim)
-            Deprecations.warning("Enabling verify_#{claim} without the #{claim} option is deprecated and will be rejected in the next major version of ruby-jwt.")
+            Deprecations.warning("verify_#{claim} is enabled without the #{claim} option, so the #{claim} claim is not checked. " \
+                                 "Pass the expected #{claim}, or set verify_#{claim} to false. This will raise in the next major version of ruby-jwt.")
             return nil
           end
 
+          # false must become nil, or it matches a false claim (and "false" for sub)
           yield(options[claim] || nil)
         end
       end

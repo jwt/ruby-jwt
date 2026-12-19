@@ -627,7 +627,7 @@ RSpec.describe JWT do
 
           expect do
             JWT.decode(token, long_secret, true, verify_iss: true, algorithm: 'HS256')
-          end.to output(/\[DEPRECATION WARNING\] Enabling verify_iss without the iss option is deprecated/).to_stderr
+          end.to output(/\[DEPRECATION WARNING\] verify_iss is enabled without the iss option, so the iss claim is not checked/).to_stderr
         end
       end
 
@@ -678,7 +678,7 @@ RSpec.describe JWT do
 
           expect do
             JWT.decode(token, long_secret, true, verify_aud: true, algorithm: 'HS256')
-          end.to output(/\[DEPRECATION WARNING\] Enabling verify_aud without the aud option is deprecated/).to_stderr
+          end.to output(/\[DEPRECATION WARNING\] verify_aud is enabled without the aud option, so the aud claim is not checked/).to_stderr
         end
       end
 
@@ -711,7 +711,7 @@ RSpec.describe JWT do
 
           expect do
             JWT.decode(token, long_secret, true, verify_sub: true, algorithm: 'HS256')
-          end.to output(/\[DEPRECATION WARNING\] Enabling verify_sub without the sub option is deprecated/).to_stderr
+          end.to output(/\[DEPRECATION WARNING\] verify_sub is enabled without the sub option, so the sub claim is not checked/).to_stderr
         end
       end
 
