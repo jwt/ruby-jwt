@@ -42,6 +42,79 @@ RSpec.describe JWT do
             expect(header['alg']).to eq('none')
             expect(jwt_payload).to eq(payload)
           end
+
+          it 'decodes a two-segment none token' do
+            two_segment_token = encoded_token.delete_suffix('.')
+            jwt_payload, header = JWT.decode(two_segment_token, nil, true, { algorithms: 'none' })
+
+            expect(header['alg']).to eq('none')
+            expect(jwt_payload).to eq(payload)
+          end
+
+          it 'rejects a none token with a non-empty signature' do
+            tampered_token = "#{encoded_token}#{JWT::Base64.url_encode('forged')}"
+
+            expect do
+              JWT.decode(tampered_token, nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
+
+          it 'rejects a none token with a non-empty signature even when a key is given' do
+            tampered_token = "#{encoded_token}#{JWT::Base64.url_encode('forged')}"
+
+            expect do
+              JWT.decode(tampered_token, 'key', true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
+
+          it 'rejects a none token with an invalid base64 signature' do
+            tampered_token = "#{encoded_token}==="
+
+            expect do
+              JWT.decode(tampered_token, nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+          end
+
+          it 'decodes a none token with a JWK, array, or false key' do
+            jwk = JWT::JWK.new(rsa_public, alg: 'RS256')
+
+            [jwk, [jwk], [], false].each do |key|
+              jwt_payload, header = JWT.decode(encoded_token, key, true, { algorithms: 'none' })
+              expect(header['alg']).to eq('none')
+              expect(jwt_payload).to eq(payload)
+            end
+          end
+
+          it 'rejects an uppercase NONE token with no key' do
+            header_segment = JWT::Base64.url_encode('{"alg":"NONE"}')
+            payload_segment = encoded_token.split('.')[1]
+
+            expect do
+              JWT.decode("#{header_segment}.#{payload_segment}.", nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::SignatureError, 'No verification key available')
+
+            expect do
+              JWT.decode("#{header_segment}.#{payload_segment}", nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::MalformedTokenError, 'Not enough or too many segments')
+          end
+
+          it 'decodes an uppercase NONE token with a key and deprecation warning and rejects one with a non-empty signature' do
+            JWT.configuration.deprecation_warnings = :warn
+            header_segment = JWT::Base64.url_encode('{"alg":"NONE"}')
+            payload_segment = encoded_token.split('.')[1]
+            uppercase_token = "#{header_segment}.#{payload_segment}."
+
+            expect do
+              jwt_payload, header = JWT.decode(uppercase_token, 'key', true, { algorithms: 'none' })
+              expect(header['alg']).to eq('NONE')
+              expect(jwt_payload).to eq(payload)
+            end.to output(/\[DEPRECATION WARNING\] The alg header NONE only matches none when the case is ignored/).to_stderr
+
+            tampered_uppercase = "#{uppercase_token}#{JWT::Base64.url_encode('forged')}"
+            expect do
+              JWT.decode(tampered_uppercase, 'key', true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
         end
 
         context 'when the claims are invalid' do
