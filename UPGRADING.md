@@ -1,3 +1,12 @@
+# Upgrading ruby-jwt to >= 3.5.0
+
+## `JWT::X5cKeyFinder` bounds chain length and checks `keyUsage`
+
+`JWT::X5cKeyFinder` now enforces two additional checks on the `x5c` header:
+
+- **Maximum chain length:** chains longer than 10 certificates (`JWT::X5cKeyFinder::MAX_CHAIN_LENGTH`) raise `JWT::MalformedTokenError` before any certificates are decoded.
+- **Leaf certificate `keyUsage`:** if the leaf certificate includes a `keyUsage` extension, it must permit `digitalSignature` or `nonRepudiation` (RFC 5280 section 4.2.1.3). Encryption-only or CA-only certificates (`keyEncipherment`, `keyCertSign`, `cRLSign`, etc.) now raise `JWT::VerificationError`. Certificates without a `keyUsage` extension continue to be accepted.
+
 # Upgrading ruby-jwt to >= 3.4.0
 
 ## Deprecation warnings for keys and tokens the next major version will reject
