@@ -64,8 +64,7 @@ module JWT
     attr_reader :token
 
     def verify_signature
-      key = @key
-      key = '' if key.nil? && allowed_and_valid_algorithms.all?(JWA::None)
+      key = none_algorithm? && allowed_and_valid_algorithms.all?(JWA::None) ? '' : @key
       raise JWT::SignatureError, 'No verification key available' unless key
 
       token.verify_signature!(algorithm: allowed_and_valid_algorithms, key: key)
@@ -132,7 +131,7 @@ module JWT
     end
 
     def none_algorithm?
-      JWA.find('none').valid_alg?(alg_in_header)
+      alg_in_header == 'none'
     end
 
     def alg_in_header
