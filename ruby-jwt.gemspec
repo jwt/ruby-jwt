@@ -25,7 +25,7 @@ Gem::Specification.new do |spec|
   spec.files = `git ls-files -z`.split("\x0").reject do |f|
     f.match(%r{^(spec|gemfiles|coverage|bin)/}) || # Irrelevant folders
       f.match(/^\.+/) || # Files and folders starting with .
-      f.match(/^(Appraisals|Gemfile|Rakefile)$/) # Irrelevant files
+      f.match(/^(Appraisals|Gemfile|Rakefile|AGENTS\.md|CLAUDE\.md)$/) # Irrelevant files
   end
 
   spec.executables = []
