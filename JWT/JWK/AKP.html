@@ -299,8 +299,6 @@ uses for ML-DSA</p>
     
 
     
-      (also: #verify_key)
-    
   </span>
   
   
@@ -366,6 +364,8 @@ uses for ML-DSA</p>
       <a href="#public_key-instance_method" title="#public_key (instance method)">#<strong>public_key</strong>  &#x21d2; Object </a>
     
 
+    
+      (also: #verify_key)
     
   </span>
   
@@ -690,10 +690,6 @@ uses for ML-DSA</p>
   
 
   
-    <span class="aliases">Also known as:
-    <span class="names"><span id='verify_key-instance_method'>verify_key</span></span>
-    </span>
-  
 
   
 </h3><table class="source_code">
@@ -784,23 +780,23 @@ uses for ML-DSA</p>
       <pre class="lines">
 
 
+36
+37
 38
 39
 40
 41
-42
-43
-44</pre>
+42</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 38</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 36</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_private?'>private?</span>
   <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='kw'>self</span><span class='lbracket'>[</span><span class='symbol'>:priv</span><span class='rbracket'>]</span>
+  <span class='kw'>return</span> <span class='ivar'>@private</span> <span class='kw'>if</span> <span class='kw'>defined?</span><span class='lparen'>(</span><span class='ivar'>@private</span><span class='rparen'>)</span>
 
   <span class='comment'># Checking this serializes the private key, so only do it once
-</span>  <span class='ivar'>@private</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="../JWA.html" title="JWT::JWA (module)">JWA</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../JWA/MlDsa.html" title="JWT::JWA::MlDsa (class)">MlDsa</a></span></span><span class='period'>.</span><span class='id identifier rubyid_private_key?'><span class='object_link'><a href="../JWA/MlDsa.html#private_key%3F-class_method" title="JWT::JWA::MlDsa.private_key? (method)">private_key?</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_keypair'>keypair</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='kw'>defined?</span><span class='lparen'>(</span><span class='ivar'>@private</span><span class='rparen'>)</span>
-  <span class='ivar'>@private</span>
+</span>  <span class='const'><span class='object_link'><a href="../JWA.html" title="JWT::JWA (module)">JWA</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../JWA/MlDsa.html" title="JWT::JWA::MlDsa (class)">MlDsa</a></span></span><span class='period'>.</span><span class='id identifier rubyid_private_key?'><span class='object_link'><a href="../JWA/MlDsa.html#private_key%3F-class_method" title="JWT::JWA::MlDsa.private_key? (method)">private_key?</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_keypair'>keypair</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_tap'>tap</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_result'>result</span><span class='op'>|</span> <span class='ivar'>@private</span> <span class='op'>=</span> <span class='id identifier rubyid_result'>result</span> <span class='kw'>unless</span> <span class='id identifier rubyid_frozen?'>frozen?</span> <span class='rbrace'>}</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -814,6 +810,10 @@ uses for ML-DSA</p>
   
 
   
+    <span class="aliases">Also known as:
+    <span class="names"><span id='verify_key-instance_method'>verify_key</span></span>
+    </span>
+  
 
   
 </h3><table class="source_code">
@@ -822,12 +822,12 @@ uses for ML-DSA</p>
       <pre class="lines">
 
 
-50
-51
-52</pre>
+48
+49
+50</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 50</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 48</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_public_key'>public_key</span>
   <span class='id identifier rubyid_private?'>private?</span> <span class='op'>?</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>PKey</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_keypair'>keypair</span><span class='period'>.</span><span class='id identifier rubyid_public_to_der'>public_to_der</span><span class='rparen'>)</span> <span class='op'>:</span> <span class='id identifier rubyid_keypair'>keypair</span>
@@ -852,12 +852,12 @@ uses for ML-DSA</p>
       <pre class="lines">
 
 
-46
-47
-48</pre>
+44
+45
+46</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 46</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwk/akp.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_signing_key'>signing_key</span>
   <span class='id identifier rubyid_keypair'>keypair</span> <span class='kw'>if</span> <span class='id identifier rubyid_private?'>private?</span>
@@ -872,7 +872,7 @@ uses for ML-DSA</p>
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 19 15:44:53 2026 by
+  Generated on Sat Dec 19 15:49:22 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>

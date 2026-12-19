@@ -59,7 +59,11 @@
         <div class="clear"></div>
       </div>
 
-      <div id="content"><div id='filecontents'><h1 id="Upgrading_ruby_jwt_to____3_4_0">Upgrading ruby-jwt to &gt;= 3.4.0</h1>
+      <div id="content"><div id='filecontents'><h1 id="Upgrading_ruby_jwt_to____3_5_0">Upgrading ruby-jwt to &gt;= 3.5.0</h1>
+<h2 id="_JWT__JWK__EC_public_key__and___verify_key__return_a_public_only_key"><code>JWT::JWK::EC#public_key</code> and <code>#verify_key</code> return a public-only key</h2>
+<p><code>JWT::JWK::EC#public_key</code> and <code>#verify_key</code> now return a public-only <code>OpenSSL::PKey::EC</code> when the JWK holds a private key, matching <code>JWT::JWK::RSA</code>. Previously they returned the private key passed to <code>JWT::JWK.new</code>, so serialising <code>jwk.public_key</code> or <code>jwk.verify_key</code> exposed the private key.</p>
+<p>This is a bug fix rather than a breaking major change: both methods are documented to return public verification keys, and <code>JWT::JWK::RSA</code> already behaves this way. If your code relied on <code>public_key</code> or <code>verify_key</code> returning the private key object (for example, signing with <code>jwk.verify_key</code> or comparing <code>jwk.public_key == ec_private_key</code>), use <code>jwk.signing_key</code> or <code>jwk.keypair</code> instead.</p>
+<h1 id="Upgrading_ruby_jwt_to____3_4_0">Upgrading ruby-jwt to &gt;= 3.4.0</h1>
 <h2 id="Deprecation_warnings_for_keys_and_tokens_the_next_major_version_will_reject">Deprecation warnings for keys and tokens the next major version will reject</h2>
 <p>These still work, but now print a deprecation warning:</p>
 <ul>
@@ -192,7 +196,7 @@
 <p>The gem was missing the Base64 encoding and decoding when representing and parsing a HMAC key as a JWK. This issue is now addressed. The added encoding will break compatibility with JWKs produced by older versions of the gem.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Dec 19 15:44:52 2026 by
+  Generated on Sat Dec 19 15:49:21 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>
