@@ -410,5 +410,39 @@ RSpec.describe JWT::JWK::EC do
         end
       end
     end
+
+    context 'when the private key does not belong to the public point' do
+      %w[P-256 P-384 P-521 P-256K].each do |crv|
+        context "when crv=#{crv}" do
+          let(:openssl_curve) { JWT::JWK::EC.to_openssl_curve(crv) }
+          let(:ec_key) { OpenSSL::PKey::EC.generate(openssl_curve) }
+          let(:keypair) { ec_key }
+          let(:include_private) { true }
+          let(:size) { JWT::Base64.url_decode(exported_key[:x]).bytesize }
+
+          {
+            'the value belongs to another key' => ->(_order) { OpenSSL::PKey::EC.generate(openssl_curve).private_key },
+            'the value is zero' => ->(_order) { OpenSSL::BN.new(0) },
+            'the value is the group order' => ->(order) { order },
+            'the value is longer than the group order' => ->(order) { order << 8 },
+            'the value is the private key plus the group order' => ->(order) { ec_key.private_key + order }
+          }.each do |description, private_value|
+            context "when #{description}" do
+              let(:params) do
+                d = instance_exec(ec_key.group.order, &private_value)
+                exported_key.merge(d: JWT::Base64.url_encode(d.to_s(2).rjust(size, "\0")))
+              end
+
+              it 'raises a JWT::JWKError when the key is used' do
+                jwk = subject
+                %i[signing_key verify_key private? export].each do |method_name|
+                  expect { jwk.public_send(method_name) }.to raise_error(JWT::JWKError, "Invalid EC private key for curve #{crv}")
+                end
+              end
+            end
+          end
+        end
+      end
+    end
   end
 end
