@@ -161,7 +161,8 @@ module JWT
     # @param key [String, Array<String>, JWT::JWK::KeyBase, Array<JWT::JWK::KeyBase>] the key(s) to use for verification.
     # @param key_finder [#call] an object responding to `call` to find the key for verification.
     #   Not called if the token's algorithm is not among the given algorithms, in which case the
-    #   signature is not valid. The token's alg header is not compared when a key is given directly.
+    #   signature is not valid. The token's alg header is not compared when a key is given directly,
+    #   except for the `none` algorithm which requires the header to specify `none`.
     # @return [Boolean] true if the signature is valid, false otherwise.
     # @raise [JWT::MalformedTokenError] if the token is structurally invalid.
     def valid_signature?(algorithm: nil, key: nil, key_finder: nil)
