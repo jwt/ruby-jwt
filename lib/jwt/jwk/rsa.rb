@@ -113,8 +113,7 @@ module JWT
 
       def jwk_attributes(*attributes)
         attributes.each_with_object({}) do |attribute, hash|
-          value = decode_open_ssl_bn(self[attribute])
-          hash[attribute] = value if value
+          hash[attribute] = decode_open_ssl_bn(self[attribute])
         end
       end
 
