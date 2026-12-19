@@ -122,6 +122,26 @@ RSpec.describe JWT::JWK::AKP do
     end
   end
 
+  describe '#verify_key' do
+    it 'returns a key without the private part' do
+      jwk = described_class.new(private_key)
+      key = jwk.verify_key
+
+      expect(key.public_to_der).to eq(private_key.public_to_der)
+      expect { key.private_to_der }.to raise_error(OpenSSL::PKey::PKeyError)
+
+      token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, alg)
+      expect(JWT.decode(token, key, true, algorithm: alg).first).to eq('data' => 'test')
+      expect { JWT.encode({ 'data' => 'test' }, key, alg) }.to raise_error(JWT::EncodeError, 'The given key is not a private key')
+    end
+
+    it 'returns the public key for a public JWK' do
+      jwk = described_class.new(public_key)
+
+      expect(jwk.verify_key).to equal(public_key)
+    end
+  end
+
   describe '#export' do
     subject(:exported) { described_class.new(private_key).export(options) }
 

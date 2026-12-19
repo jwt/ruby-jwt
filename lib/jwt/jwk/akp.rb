@@ -33,8 +33,6 @@ module JWT
         @keypair ||= create_akp_key(self[:alg], self[:pub], self[:priv])
       end
 
-      alias verify_key keypair
-
       def private?
         return true if self[:priv]
 
@@ -48,8 +46,10 @@ module JWT
       end
 
       def public_key
-        private? ? OpenSSL::PKey.read(keypair.public_to_der) : keypair
+        @public_key ||= private? ? OpenSSL::PKey.read(keypair.public_to_der) : keypair
       end
+
+      alias verify_key public_key
 
       def members
         AKP_PUBLIC_KEY_ELEMENTS.each_with_object({}) { |i, h| h[i] = self[i] }
