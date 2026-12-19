@@ -115,6 +115,22 @@ See <a href="https://tools.ietf.org/html/rfc7515#section-4.1.6">https://tools.ie
   
 
 </div>
+  
+    <h2>
+      Constant Summary
+      <small><a href="#" class="constants_summary_toggle">collapse</a></small>
+    </h2>
+
+    <dl class="constants">
+      
+        <dt id="MAX_CHAIN_LENGTH-constant" class="">MAX_CHAIN_LENGTH =
+          
+        </dt>
+        <dd><pre class="code"><span class='int'>10</span></pre></dd>
+      
+    </dl>
+  
+
 
 
 
@@ -219,14 +235,14 @@ See <a href="https://tools.ietf.org/html/rfc7515#section-4.1.6">https://tools.ie
       <pre class="lines">
 
 
-9
-10
-11
-12
-13</pre>
+13
+14
+15
+16
+17</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/x5c_key_finder.rb', line 9</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/x5c_key_finder.rb', line 13</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_root_certificates'>root_certificates</span><span class='comma'>,</span> <span class='id identifier rubyid_crls'>crls</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Root certificates must be specified</span><span class='tstring_end'>&#39;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_root_certificates'>root_certificates</span>
@@ -260,10 +276,6 @@ See <a href="https://tools.ietf.org/html/rfc7515#section-4.1.6">https://tools.ie
       <pre class="lines">
 
 
-15
-16
-17
-18
 19
 20
 21
@@ -274,16 +286,22 @@ See <a href="https://tools.ietf.org/html/rfc7515#section-4.1.6">https://tools.ie
 26
 27
 28
-29</pre>
+29
+30
+31
+32
+33
+34</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/x5c_key_finder.rb', line 15</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/x5c_key_finder.rb', line 19</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_from'>from</span><span class='lparen'>(</span><span class='id identifier rubyid_x5c_header_or_certificates'>x5c_header_or_certificates</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_signing_certificate'>signing_certificate</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_certificate_chain'>certificate_chain</span> <span class='op'>=</span> <span class='id identifier rubyid_parse_certificates'>parse_certificates</span><span class='lparen'>(</span><span class='id identifier rubyid_x5c_header_or_certificates'>x5c_header_or_certificates</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_store_context'>store_context</span> <span class='op'>=</span> <span class='const'>OpenSSL</span><span class='op'>::</span><span class='const'>X509</span><span class='op'>::</span><span class='const'>StoreContext</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='ivar'>@store</span><span class='comma'>,</span> <span class='id identifier rubyid_signing_certificate'>signing_certificate</span><span class='comma'>,</span> <span class='id identifier rubyid_certificate_chain'>certificate_chain</span><span class='rparen'>)</span>
 
   <span class='kw'>if</span> <span class='id identifier rubyid_store_context'>store_context</span><span class='period'>.</span><span class='id identifier rubyid_verify'>verify</span>
+    <span class='id identifier rubyid_verify_key_usage!'>verify_key_usage!</span><span class='lparen'>(</span><span class='id identifier rubyid_signing_certificate'>signing_certificate</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_signing_certificate'>signing_certificate</span><span class='period'>.</span><span class='id identifier rubyid_public_key'>public_key</span>
   <span class='kw'>else</span>
     <span class='id identifier rubyid_error'>error</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Certificate verification failed: </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_store_context'>store_context</span><span class='period'>.</span><span class='id identifier rubyid_error_string'>error_string</span><span class='embexpr_end'>}</span><span class='tstring_content'>.</span><span class='tstring_end'>&quot;</span></span>
@@ -304,7 +322,7 @@ See <a href="https://tools.ietf.org/html/rfc7515#section-4.1.6">https://tools.ie
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 19 15:49:22 2026 by
+  Generated on Sat Dec 19 15:58:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>
