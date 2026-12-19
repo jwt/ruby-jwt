@@ -1439,4 +1439,44 @@ RSpec.describe JWT do
       expect { JWT.decode(token, 'secret', true, algorithm: 'invalid-HS256') }.to raise_error(JWT::IncorrectAlgorithm, 'Expected a different algorithm')
     end
   end
+
+  context 'when enforce_hmac_key_length is passed to JWT.decode' do
+    let(:token) { JWT.encode(payload, 'a' * 32, 'HS256') }
+
+    context 'when deprecation warnings are enabled' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      [
+        { enforce_hmac_key_length: true },
+        { enforce_hmac_key_length: false },
+        { 'enforce_hmac_key_length' => true }
+      ].each do |option|
+        it "prints a deprecation warning and decodes for #{option.inspect}" do
+          decoded = nil
+          expect do
+            decoded = JWT.decode(token, 'a' * 32, true, { algorithm: 'HS256' }.merge(option))
+          end.to output("[DEPRECATION WARNING] The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead.\n").to_stderr
+
+          expect(decoded.first).to eq(payload)
+        end
+      end
+
+      it 'does not print a deprecation warning when enforce_hmac_key_length is not passed' do
+        expect do
+          JWT.decode(token, 'a' * 32, true, algorithm: 'HS256')
+        end.not_to output.to_stderr
+      end
+    end
+
+    it 'still enforces minimum HMAC key length when set globally' do
+      short_token = JWT.encode(payload, 'short', 'HS256')
+      JWT.configuration.decode.enforce_hmac_key_length = true
+
+      expect do
+        JWT.decode(short_token, 'short', true, algorithm: 'HS256')
+      end.to raise_error(JWT::VerificationKeyError, 'HMAC key must be at least 32 bytes for HS256 algorithm')
+
+      expect(JWT.decode(token, 'a' * 32, true, algorithm: 'HS256').first).to eq(payload)
+    end
+  end
 end
