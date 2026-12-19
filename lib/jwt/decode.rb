@@ -37,7 +37,7 @@ module JWT
       raise JWT::MalformedTokenError, 'Nil JSON web token' unless jwt
 
       @options = self.class.symbolize_keys(options)
-      Deprecations.warning('The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead. This will raise in the next major version of ruby-jwt.') if @options.key?(:enforce_hmac_key_length)
+      Deprecations.warning('The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead.') if @options.key?(:enforce_hmac_key_length)
 
       @token = EncodedToken.new(jwt, strict_base64url: @options[:strict_base64url] || false)
       @key = key

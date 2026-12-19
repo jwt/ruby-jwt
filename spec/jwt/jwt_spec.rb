@@ -1360,7 +1360,7 @@ RSpec.describe JWT do
           decoded = nil
           expect do
             decoded = JWT.decode(token, 'a' * 32, true, { algorithm: 'HS256' }.merge(option))
-          end.to output("[DEPRECATION WARNING] The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead. This will raise in the next major version of ruby-jwt.\n").to_stderr
+          end.to output("[DEPRECATION WARNING] The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead.\n").to_stderr
 
           expect(decoded.first).to eq(payload)
         end

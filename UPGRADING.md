@@ -15,7 +15,7 @@ This is a bug fix rather than a breaking major change: both methods are document
 
 ## Deprecation warning when passing `enforce_hmac_key_length` to `JWT.decode`
 
-`enforce_hmac_key_length` is a global configuration setting (`JWT.configuration.decode.enforce_hmac_key_length`). Passing it as an option to `JWT.decode` was silently ignored and now prints a deprecation warning; it will raise in the next major version of ruby-jwt.
+`enforce_hmac_key_length` is a global configuration setting (`JWT.configuration.decode.enforce_hmac_key_length`). Passing it as an option to `JWT.decode` was silently ignored and now prints a deprecation warning.
 
 - If you passed `enforce_hmac_key_length: true`, remove the per-call option and set `JWT.configuration.decode.enforce_hmac_key_length = true` globally instead (note that this applies to HMAC signing and every `JWT.decode` call in the process).
 - If you passed `enforce_hmac_key_length: false`, simply remove the option (`false` is the default and never overrode a global `true`).
