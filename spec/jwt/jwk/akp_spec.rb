@@ -386,6 +386,25 @@ RSpec.describe JWT::JWK::AKP do
     end
   end
 
+  describe '#==' do
+    it 'treats different AKP keys with the same kid as unequal' do
+      jwk1 = described_class.new(private_key, kid: 'same-kid')
+      jwk2 = described_class.import(example_jwk.merge('kid' => 'same-kid'))
+
+      expect(jwk1 == jwk2).to eq(false)
+      expect(jwk1 <=> jwk2).not_to eq(0)
+    end
+
+    it 'treats a private AKP key and its public counterpart with the same kid as equal' do
+      jwk1 = described_class.new(private_key, kid: 'same-kid')
+      jwk2 = described_class.new(public_key, kid: 'same-kid')
+
+      expect(jwk1 == jwk2).to eq(true)
+      expect(jwk1.hash).to eq(jwk2.hash)
+      expect(jwk1 <=> jwk2).to eq(0)
+    end
+  end
+
   describe 'JWT::JWK::Set' do
     it 'finds the key by kid' do
       jwk = described_class.new(private_key)
