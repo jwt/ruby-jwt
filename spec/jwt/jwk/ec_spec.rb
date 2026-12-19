@@ -340,7 +340,8 @@ RSpec.describe JWT::JWK::EC do
             'the value belongs to another key' => ->(_order) { OpenSSL::PKey::EC.generate(openssl_curve).private_key },
             'the value is zero' => ->(_order) { OpenSSL::BN.new(0) },
             'the value is the group order' => ->(order) { order },
-            'the value is longer than the group order' => ->(order) { order << 8 }
+            'the value is longer than the group order' => ->(order) { order << 8 },
+            'the value is the private key plus the group order' => ->(order) { ec_key.private_key + order }
           }.each do |description, private_value|
             context "when #{description}" do
               let(:params) do
