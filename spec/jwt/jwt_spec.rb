@@ -1282,13 +1282,32 @@ RSpec.describe JWT do
       { 'algorithm' => false },
       { algorithms: nil },
       { algorithms: false },
-      { 'algorithms' => nil }
+      { 'algorithms' => nil },
+      { algorithm: nil, algorithms: nil }
     ].each do |option|
       it "raises JWT::IncorrectAlgorithm instead of falling back to HS256 for #{option.inspect}" do
         expect do
           JWT.decode(token, secret, true, option)
         end.to raise_error(JWT::IncorrectAlgorithm, 'An algorithm must be specified')
       end
+    end
+
+    it 'still uses an explicit algorithms list when algorithm is nil' do
+      rsa_token = JWT.encode(payload, rsa_private, 'RS256')
+
+      decoded_payload, header = JWT.decode(rsa_token, rsa_public, true, algorithm: nil, algorithms: ['RS256'])
+
+      expect(decoded_payload).to eq(payload)
+      expect(header['alg']).to eq('RS256')
+    end
+
+    it 'still uses an explicit string-keyed algorithms list when algorithm is nil' do
+      rsa_token = JWT.encode(payload, rsa_private, 'RS256')
+
+      decoded_payload, header = JWT.decode(rsa_token, rsa_public, true, 'algorithm' => nil, 'algorithms' => ['RS256'])
+
+      expect(decoded_payload).to eq(payload)
+      expect(header['alg']).to eq('RS256')
     end
   end
 end

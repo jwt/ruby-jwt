@@ -2,7 +2,7 @@
 
 ## Explicit `algorithm: nil` in `JWT.decode` no longer falls back to `HS256`
 
-Passing `algorithm: nil` (for example, `algorithm: ENV['JWT_ALG']` when the variable is unset) or `algorithm: false` to `JWT.decode` previously fell back to `JWT.configuration.decode.algorithms` (which defaults to `['HS256']`). It now raises `JWT::IncorrectAlgorithm` (`An algorithm must be specified`). Omit the `algorithm` option if you intend to use the configured default.
+Passing `algorithm: nil` (for example, `algorithm: ENV['JWT_ALG']` when the variable is unset) or `algorithm: false` to `JWT.decode` without an explicit `algorithms` option previously fell back to `JWT.configuration.decode.algorithms` (which defaults to `['HS256']`). It now raises `JWT::IncorrectAlgorithm` (`An algorithm must be specified`). Omit the `algorithm` option if you intend to use the configured default.
 
 # Upgrading ruby-jwt to >= 3.4.0
 

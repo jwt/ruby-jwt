@@ -102,9 +102,8 @@ module JWT
     end
 
     def given_algorithms
-      alg_key = ALGORITHM_KEYS.find { |key| @options.key?(key) }
-      # false must become nil, because Array(false) is [false]
-      Array(@options[alg_key] || nil)
+      alg_key = ALGORITHM_KEYS.find { |key| @options[key] }
+      Array(@options[alg_key])
     end
 
     def allowed_algorithms
