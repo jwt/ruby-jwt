@@ -60,6 +60,28 @@
       </div>
 
       <div id="content"><div id='filecontents'><h1 id="Changelog">Changelog</h1>
+<h2 id="_3_5_0__https___github_com_jwt_ruby_jwt_compare_v3_4_0___v3_5_0___2026_12_19_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0">3.5.0</a> (2026-12-19)</h2>
+<h3 id="Features">Features</h3>
+<ul>
+<li>Accept String keys for all JWT.decode options (<a href="https://github.com/jwt/ruby-jwt/issues/833">#833</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/f2a49917fde3f09770fae68e6b1625746e1dbd1a">f2a4991</a>)</li>
+<li>Add the ML-DSA algorithms and the AKP key type (RFC 9964) (<a href="https://github.com/jwt/ruby-jwt/issues/832">#832</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/c1ac387f6d4898cbd3456b1a4208950ba4812333">c1ac387</a>)</li>
+</ul>
+<h3 id="Fixes_and_enhancements">Fixes and enhancements</h3>
+<ul>
+<li>Bound x5c chain length and enforce leaf certificate keyUsage (<a href="https://github.com/jwt/ruby-jwt/issues/849">#849</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/86fa9b9570dba6595e8a2e43f0795b137866e279">86fa9b9</a>)</li>
+<li>Compare key material in addition to kid in JWK equality (<a href="https://github.com/jwt/ruby-jwt/issues/847">#847</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/cba1d94c17ca62928219dbf889be4bba6c428c5b">cba1d94</a>)</li>
+<li>Enforce empty signature and matching alg header for the none algorithm (<a href="https://github.com/jwt/ruby-jwt/issues/844">#844</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/ccfc156be9bde607e8992d760bba3d2aacd44d51">ccfc156</a>)</li>
+<li>Export EC JWK private keys with the full length of the curve order (<a href="https://github.com/jwt/ruby-jwt/issues/841">#841</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/bea3daffb762bb377c90b89e0ce37a847ef53258">bea3daf</a>)</li>
+<li>Fail the iss, aud and sub checks when the expected value is nil (<a href="https://github.com/jwt/ruby-jwt/issues/846">#846</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/187d8be00fde077d9ec9e795e222251891d23b0e">187d8be</a>)</li>
+<li>Raise JWT::Base64DecodeError for a token that isn't valid UTF-8 (<a href="https://github.com/jwt/ruby-jwt/issues/836">#836</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/683b3eeb37d8f31bc523bf1a1ee905d28dc0f7c3">683b3ee</a>)</li>
+<li>Raise JWT::JWKError for an invalid EC JWK private key (<a href="https://github.com/jwt/ruby-jwt/issues/843">#843</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/cb1c18bd4bb8bc0616b3f4d2a85b17bd03d0c9eb">cb1c18b</a>)</li>
+<li>Reject explicit algorithm: nil instead of falling back to HS256 (<a href="https://github.com/jwt/ruby-jwt/issues/850">#850</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/7c92a209920469cd856c78bf0edde12660c3bf14">7c92a20</a>)</li>
+<li>Reject non-finite values in IssuedAt and Numeric claims (<a href="https://github.com/jwt/ruby-jwt/issues/851">#851</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/d24a1a05292d75306fec4903e36bfe64573675b2">d24a1a0</a>)</li>
+<li>Return a public-only key from JWT::JWK::EC#public_key and #verify_key (<a href="https://github.com/jwt/ruby-jwt/issues/845">#845</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/f562a16f07e1ddfcd5abc5616127c17a25964018">f562a16</a>)</li>
+<li>Sign the final header in Token#sign! (<a href="https://github.com/jwt/ruby-jwt/issues/837">#837</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/6e79bcebc8e106d182893114ecc32fd4e256365e">6e79bce</a>)</li>
+<li>Strip oth from RSA JWK public exports and fix CRT validation (<a href="https://github.com/jwt/ruby-jwt/issues/852">#852</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/665816925f175ef47c1ba3cfde67b928d9d1db0b">6658169</a>)</li>
+<li>Warn when enforce_hmac_key_length is passed to JWT.decode (<a href="https://github.com/jwt/ruby-jwt/issues/848">#848</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/2a1d362009d115d6eb5aed02214fac0cbe1d33d7">2a1d362</a>)</li>
+</ul>
 <h2 id="_3_4_0__https___github_com_jwt_ruby_jwt_compare_v3_3_2___v3_4_0___2026_12_05_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0">3.4.0</a> (2026-12-05)</h2>
 <h3 id="Features">Features</h3>
 <ul>
@@ -1021,7 +1043,7 @@
 </ul></div></div>
 
       <div id="footer">
-  Generated on Sat Dec 19 17:31:42 2026 by
+  Generated on Sat Dec 19 19:44:12 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>
