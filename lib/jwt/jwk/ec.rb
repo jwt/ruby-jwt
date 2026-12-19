@@ -182,7 +182,7 @@ module JWT
 
           sequence = OpenSSL::ASN1::Sequence([
                                                OpenSSL::ASN1::Integer(1),
-                                               OpenSSL::ASN1::OctetString(OpenSSL::BN.new(decode_octets(jwk_d), 2).to_s(2)),
+                                               OpenSSL::ASN1::OctetString(decode_private_value(point, jwk_crv, jwk_d).to_s(2)),
                                                OpenSSL::ASN1::ObjectId(point.group.curve_name, 0, :EXPLICIT),
                                                OpenSSL::ASN1::BitString(point.to_octet_string(:uncompressed), 1, :EXPLICIT)
                                              ])
@@ -193,9 +193,19 @@ module JWT
           point = create_point(jwk_crv, jwk_x, jwk_y)
 
           ::JWT::JWA::Ecdsa.create_public_key_from_point(point).tap do |key|
-            key.private_key = OpenSSL::BN.new(decode_octets(jwk_d), 2) if jwk_d
+            key.private_key = decode_private_value(point, jwk_crv, jwk_d) if jwk_d
           end
         end
+      end
+
+      # OpenSSL does not check that the private value is in 1..order-1 and belongs to the public point
+      # when a key is loaded, and some versions fail on a value longer than the order.
+      def decode_private_value(point, jwk_crv, jwk_d)
+        private_value = OpenSSL::BN.new(decode_octets(jwk_d), BINARY)
+        group = point.group
+        return private_value if !private_value.zero? && private_value < group.order && group.generator.mul(private_value) == point
+
+        raise JWT::JWKError, "Invalid EC private key for curve #{jwk_crv}"
       end
 
       def decode_octets(base64_encoded_coordinate)
