@@ -8,7 +8,7 @@ module JWT
       KTY    = 'RSA'
       KTYS   = [KTY, OpenSSL::PKey::RSA, JWT::JWK::RSA].freeze
       RSA_PUBLIC_KEY_ELEMENTS  = %i[kty n e].freeze
-      RSA_PRIVATE_KEY_ELEMENTS = %i[d p q dp dq qi].freeze
+      RSA_PRIVATE_KEY_ELEMENTS = %i[d p q dp dq qi oth].freeze
       RSA_KEY_ELEMENTS = (RSA_PRIVATE_KEY_ELEMENTS + RSA_PUBLIC_KEY_ELEMENTS).freeze
 
       RSA_OPT_PARAMS    = %i[p q dp dq qi].freeze
@@ -74,7 +74,7 @@ module JWT
       private
 
       def rsa_key
-        @rsa_key ||= self.class.create_rsa_key(jwk_attributes(*(RSA_KEY_ELEMENTS - [:kty])))
+        @rsa_key ||= self.class.create_rsa_key(jwk_attributes(*RSA_ASN1_SEQUENCE))
       end
 
       def extract_key_params(key)
@@ -134,6 +134,7 @@ module JWT
 
         def decode_open_ssl_bn(jwk_data)
           return nil unless jwk_data
+          raise JWT::JWKError, 'RSA JWK key parameters must be base64url-encoded strings' unless jwk_data.is_a?(String)
 
           OpenSSL::BN.new(::JWT::Base64.url_decode(jwk_data), BINARY)
         end
@@ -150,7 +151,7 @@ module JWT
           if sequence.size > 2 # Append "two-prime" version for private key
             sequence.unshift(OpenSSL::ASN1::Integer.new(0))
 
-            raise JWT::JWKError, 'Creating a RSA key with a private key requires the CRT parameters to be defined' if sequence.size < RSA_ASN1_SEQUENCE.size
+            raise JWT::JWKError, 'Creating a RSA key with a private key requires the CRT parameters to be defined' if sequence.size < RSA_ASN1_SEQUENCE.size + 1
           end
 
           OpenSSL::PKey::RSA.new(OpenSSL::ASN1::Sequence(sequence).to_der)
@@ -185,9 +186,10 @@ module JWT
         # :nocov:
 
         def validate_rsa_parameters!(rsa_parameters)
-          return unless rsa_parameters.key?(:d)
+          present = rsa_parameters.compact.keys
+          return unless present.include?(:d)
 
-          parameters = RSA_OPT_PARAMS - rsa_parameters.keys
+          parameters = RSA_OPT_PARAMS - present
           return if parameters.empty? || parameters.size == RSA_OPT_PARAMS.size
 
           raise JWT::JWKError, 'When one of p, q, dp, dq or qi is given all the other optimization parameters also needs to be defined' # https://www.rfc-editor.org/rfc/rfc7518.html#section-6.3.2
