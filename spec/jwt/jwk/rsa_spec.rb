@@ -188,6 +188,52 @@ RSpec.describe JWT::JWK::RSA do
         expect { subject }.to raise_error(JWT::JWKError, 'Key format is invalid for RSA')
       end
     end
+
+    context 'when jwk_data contains oth (multi-prime private parameter)' do
+      let(:private_export) { described_class.new(rsa_key).export(include_private: true) }
+      let(:params) { private_export.merge(oth: [{ r: 'prime', d: 'exp', t: 'coeff' }]) }
+
+      it 'strips oth from public export and inspect, and keeps it when include_private is true' do
+        expect(subject.export).not_to include(:oth)
+        expect(subject.inspect).not_to include('prime')
+        expect(subject.export(include_private: true)).to include(:oth)
+        expect(subject.private?).to eq(true)
+      end
+
+      it 'prevents overwriting oth via []=' do
+        expect { subject[:oth] = [] }.to raise_error(ArgumentError, 'cannot overwrite cryptographic key attributes')
+      end
+    end
+
+    context 'when jwk_data has partial CRT parameters (missing qi)' do
+      let(:private_export) { described_class.new(rsa_key).export(include_private: true) }
+      let(:params) { private_export.reject { |k, _| k == :qi } }
+
+      it 'raises JWT::JWKError rather than OpenSSL::PKey::RSAError' do
+        expect { subject.keypair }.to raise_error(JWT::JWKError, 'When one of p, q, dp, dq or qi is given all the other optimization parameters also needs to be defined')
+      end
+    end
+
+    context 'when jwk_data has CRT parameters without d' do
+      let(:private_export) { described_class.new(rsa_key).export(include_private: true) }
+      let(:params) { private_export.reject { |k, _| k == :d } }
+
+      it 'raises JWT::JWKError when creating a DER key' do
+        rsa_params = params.slice(:n, :e, :p, :q, :dp, :dq, :qi).transform_values { |value| described_class.decode_open_ssl_bn(value) }
+
+        expect do
+          described_class.create_rsa_key_using_der(rsa_params)
+        end.to raise_error(JWT::JWKError, 'Creating a RSA key with a private key requires the CRT parameters to be defined')
+      end
+    end
+
+    context 'when jwk_data has non-string key parameters' do
+      let(:params) { { kty: 'RSA', kid: 'k1', n: 123, e: exported_key[:e] } }
+
+      it 'raises JWT::JWKError' do
+        expect { subject.keypair }.to raise_error(JWT::JWKError, 'RSA JWK key parameters must be base64url-encoded strings')
+      end
+    end
   end
 
   shared_examples 'creating an RSA object from complete JWK parameters' do

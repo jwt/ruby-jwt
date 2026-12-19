@@ -50,6 +50,24 @@ RSpec.describe JWT::Claims::Numeric do
       end
     end
 
+    [Float::INFINITY, -Float::INFINITY, Float::NAN].each do |non_finite|
+      context "when #{claim} payload is #{non_finite}" do
+        let(:claims) { { claim => non_finite } }
+
+        it 'raises error' do
+          expect { subject }.to raise_error(JWT::InvalidPayload, "#{claim} claim must be a finite Numeric value")
+        end
+      end
+    end
+
+    context "when #{claim} is given as both a symbol and a string and one is not numeric" do
+      let(:claims) { { claim => 12_345, claim.to_s => 'not_a_number' } }
+
+      it 'raises error' do
+        expect { subject }.to raise_error(JWT::InvalidPayload, "#{claim} claim must be a Numeric value but it is a String")
+      end
+    end
+
     context "when #{claim} payload is a string" do
       let(:claims) { { claim => '1' } }
 
