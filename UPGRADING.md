@@ -1,5 +1,11 @@
 # Upgrading ruby-jwt to >= 3.5.0
 
+## `JWT::JWK::EC#public_key` and `#verify_key` return a public-only key
+
+`JWT::JWK::EC#public_key` and `#verify_key` now return a public-only `OpenSSL::PKey::EC` when the JWK holds a private key, matching `JWT::JWK::RSA`. Previously they returned the private key passed to `JWT::JWK.new`, so serialising `jwk.public_key` or `jwk.verify_key` exposed the private key.
+
+This is a bug fix rather than a breaking major change: both methods are documented to return public verification keys, and `JWT::JWK::RSA` already behaves this way. If your code relied on `public_key` or `verify_key` returning the private key object (for example, signing with `jwk.verify_key` or comparing `jwk.public_key == ec_private_key`), use `jwk.signing_key` or `jwk.keypair` instead.
+
 ## `JWT::X5cKeyFinder` bounds chain length and checks `keyUsage`
 
 `JWT::X5cKeyFinder` now enforces two additional checks on the `x5c` header:
