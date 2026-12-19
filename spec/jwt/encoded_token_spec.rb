@@ -329,6 +329,102 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when the token has fewer than two segments' do
+      subject(:token) { described_class.new(JWT::Base64.url_encode('{"alg":"none"}')) }
+
+      it 'raises decode error' do
+        expect { token.verify_signature!(algorithm: 'none', key: '') }.to raise_error(JWT::MalformedTokenError, 'Not enough segments')
+        expect { token.valid_signature?(algorithm: 'none', key: '') }.to raise_error(JWT::MalformedTokenError, 'Not enough segments')
+      end
+
+      it 'does not call the key finder' do
+        key_finder = ->(_token) { raise 'key finder should not be called' }
+
+        expect { token.verify_signature!(algorithm: 'none', key_finder: key_finder) }.to raise_error(JWT::MalformedTokenError, 'Not enough segments')
+      end
+    end
+
+    context 'when algorithm is none' do
+      let(:none_token) { JWT.encode(payload, nil, 'none') }
+
+      it 'accepts an unsigned token with an empty signature' do
+        expect(described_class.new(none_token).verify_signature!(algorithm: 'none', key: '')).to eq(nil)
+      end
+
+      it 'rejects an unsigned token with a non-empty signature' do
+        tampered = "#{none_token}#{JWT::Base64.url_encode('forged')}"
+
+        expect { described_class.new(tampered).verify_signature!(algorithm: 'none', key: '') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects an unsigned token with an invalid base64 signature' do
+        tampered = "#{none_token}==="
+
+        expect { described_class.new(tampered).verify_signature!(algorithm: 'none', key: '') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+      end
+
+      it 'rejects a token whose alg header is not none even when the signature is empty' do
+        hs256_empty_sig = "#{token.encoded_header}.#{token.encoded_payload}."
+
+        expect { described_class.new(hs256_empty_sig).verify_signature!(algorithm: 'none', key: '') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects a token missing an alg header even when the signature is empty' do
+        missing_alg = "#{JWT::Base64.url_encode('{}')}.#{token.encoded_payload}."
+
+        expect { described_class.new(missing_alg).verify_signature!(algorithm: 'none', key: '') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'prints a deprecation warning when the alg header matches none with different case' do
+        JWT.configuration.deprecation_warnings = :warn
+        uppercase_none = "#{JWT::Base64.url_encode('{"alg":"NONE"}')}.#{JWT::Base64.url_encode('{"pay":"load"}')}."
+
+        expect do
+          expect(described_class.new(uppercase_none).valid_signature?(algorithm: 'none', key: '')).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] The alg header NONE only matches none when the case is ignored/).to_stderr
+      end
+    end
+
+    context 'when algorithm includes none alongside another algorithm' do
+      let(:forged_hs256) { "#{token.encoded_header}.#{token.encoded_payload}.#{JWT::Base64.url_encode('forged')}" }
+      let(:empty_sig_hs256) { "#{token.encoded_header}.#{token.encoded_payload}." }
+      let(:none_token) { JWT.encode(payload, nil, 'none') }
+
+      it 'rejects a forged HS256 token with a direct key' do
+        expect { described_class.new(forged_hs256).verify_signature!(algorithm: %w[HS256 none], key: 'secret') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects an HS256 token with an empty signature with a direct key' do
+        expect { described_class.new(empty_sig_hs256).verify_signature!(algorithm: %w[HS256 none], key: 'secret') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects a forged HS256 token with a key_finder' do
+        key_finder = ->(_token) { 'secret' }
+
+        expect { described_class.new(forged_hs256).verify_signature!(algorithm: %w[HS256 none], key_finder: key_finder) }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects an HS256 token with an empty signature with a key_finder' do
+        key_finder = ->(_token) { 'secret' }
+
+        expect { described_class.new(empty_sig_hs256).verify_signature!(algorithm: %w[HS256 none], key_finder: key_finder) }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'rejects a none token with a non-empty signature' do
+        tampered = "#{none_token}#{JWT::Base64.url_encode('forged')}"
+
+        expect { described_class.new(tampered).verify_signature!(algorithm: %w[HS256 none], key: 'secret') }.to raise_error(JWT::VerificationError, 'Signature verification failed')
+      end
+
+      it 'accepts a valid HS256 token' do
+        expect(token.verify_signature!(algorithm: %w[HS256 none], key: 'secret')).to eq(nil)
+      end
+
+      it 'accepts a valid none token with an empty signature' do
+        expect(described_class.new(none_token).verify_signature!(algorithm: %w[HS256 none], key: 'secret')).to eq(nil)
+      end
+    end
+
     context 'when payload is detached' do
       let(:encoded_token) { detached_payload_token.jwt }
 

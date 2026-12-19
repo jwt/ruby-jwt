@@ -24,7 +24,9 @@ module JWT
       private
 
       def validate_segment_count!
-        raise JWT::MalformedTokenError, 'Too many segments' if @token.jwt.count('.') > 2
+        dots = @token.jwt.count('.')
+        raise JWT::MalformedTokenError, 'Too many segments' if dots > 2
+        raise JWT::MalformedTokenError, 'Not enough segments' if dots < 1
       end
 
       # An empty list leaves the choice of algorithm to the JWKs given by the key finder.
@@ -36,9 +38,19 @@ module JWT
       end
 
       def verified_by_any?(verifiers)
-        verifier = verifiers.find { |jwa| jwa.verify(data: @token.signing_input, signature: @token.signature) }
+        verifier = verifiers.find do |verifier_candidate|
+          next false unless verifier_usable?(verifier_candidate)
+
+          verifier_candidate.verify(data: @token.signing_input, signature: @token.signature)
+        end
         warn_about_alg_case(verifier.jwa) if verifier
         !verifier.nil?
+      end
+
+      def verifier_usable?(verifier)
+        return true unless verifier.jwa.is_a?(JWA::None)
+
+        verifier.jwa.valid_alg?(@token.header['alg'])
       end
 
       def warn_about_alg_case(jwa)
