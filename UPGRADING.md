@@ -13,12 +13,13 @@ This is a bug fix rather than a breaking major change: both methods are document
 - **Maximum chain length:** chains longer than 10 certificates (`JWT::X5cKeyFinder::MAX_CHAIN_LENGTH`) raise `JWT::MalformedTokenError` before any certificates are decoded.
 - **Leaf certificate `keyUsage`:** if the leaf certificate includes a `keyUsage` extension, it must permit `digitalSignature` or `nonRepudiation` (RFC 5280 section 4.2.1.3). Encryption-only or CA-only certificates (`keyEncipherment`, `keyCertSign`, `cRLSign`, etc.) now raise `JWT::VerificationError`. Certificates without a `keyUsage` extension continue to be accepted.
 
-## Deprecation warning when passing `enforce_hmac_key_length` to `JWT.decode`
+## `iss`, `aud` and `sub` checks fail when the expected value is `nil`
 
-`enforce_hmac_key_length` is a global configuration setting (`JWT.configuration.decode.enforce_hmac_key_length`). Passing it as an option to `JWT.decode` was silently ignored and now prints a deprecation warning.
+In `JWT.decode`, enabling `verify_iss`, `verify_aud` or `verify_sub` alongside an explicit `nil` expected value (for example, `iss: ENV['JWT_ISSUER']` when the environment variable is unset) previously skipped the check and accepted every token. It now fails closed with `JWT::InvalidIssuerError`, `JWT::InvalidAudError` or `JWT::InvalidSubError`. Passing `false` as the expected value also raises the claim error instead of `NoMethodError`.
 
-- If you passed `enforce_hmac_key_length: true`, remove the per-call option and set `JWT.configuration.decode.enforce_hmac_key_length = true` globally instead (note that this applies to HMAC signing and every `JWT.decode` call in the process).
-- If you passed `enforce_hmac_key_length: false`, simply remove the option (`false` is the default and never overrode a global `true`).
+When `verify_iss`, `verify_aud` or `verify_sub` is enabled and the corresponding `iss`, `aud` or `sub` option is omitted altogether, the check is still skipped for backwards compatibility, but now prints a deprecation warning:
+
+- **Enabling `verify_iss`, `verify_aud` or `verify_sub` without passing `iss`, `aud` or `sub`.** Pass the expected value, or set the `verify_*` option to `false`. This will raise in the next major version of ruby-jwt.
 
 # Upgrading ruby-jwt to >= 3.4.0
 
