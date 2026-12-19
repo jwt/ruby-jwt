@@ -14,8 +14,8 @@ module JWT
         ''
       end
 
-      def verify(*)
-        true
+      def verify(data:, signature:, verification_key:) # rubocop:disable Lint/UnusedMethodArgument
+        signature == ''
       end
 
       register_algorithm(new)
