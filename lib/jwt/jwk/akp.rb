@@ -33,14 +33,12 @@ module JWT
         @keypair ||= create_akp_key(self[:alg], self[:pub], self[:priv])
       end
 
-      alias verify_key keypair
-
       def private?
         return true if self[:priv]
+        return @private if defined?(@private)
 
         # Checking this serializes the private key, so only do it once
-        @private = JWA::MlDsa.private_key?(keypair) unless defined?(@private)
-        @private
+        JWA::MlDsa.private_key?(keypair).tap { |result| @private = result unless frozen? }
       end
 
       def signing_key
@@ -50,6 +48,8 @@ module JWT
       def public_key
         private? ? OpenSSL::PKey.read(keypair.public_to_der) : keypair
       end
+
+      alias verify_key public_key
 
       def members
         AKP_PUBLIC_KEY_ELEMENTS.each_with_object({}) { |i, h| h[i] = self[i] }

@@ -40,13 +40,11 @@ module JWT
         ec_key
       end
 
-      def verify_key
-        ec_key
+      def public_key
+        private? ? ::JWT::JWA::Ecdsa.create_public_key_from_point(ec_key.public_key) : ec_key
       end
 
-      def public_key
-        ec_key
-      end
+      alias verify_key public_key
 
       def members
         EC_PUBLIC_KEY_ELEMENTS.each_with_object({}) { |i, h| h[i] = self[i] }
