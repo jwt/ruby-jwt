@@ -22,7 +22,7 @@ module JWT
         return unless context.payload.key?('iat')
 
         iat = context.payload['iat']
-        raise(JWT::InvalidIatError, 'Invalid iat') if !iat.is_a?(::Numeric) || iat.to_f > (Time.now.to_f + leeway)
+        raise(JWT::InvalidIatError, 'Invalid iat') if !iat.is_a?(::Numeric) || !iat.finite? || iat.to_f > (Time.now.to_f + leeway)
       end
 
       private
