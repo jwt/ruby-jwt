@@ -619,10 +619,49 @@ RSpec.describe JWT do
       end
 
       context 'when verify_iss is set to true and no issues given' do
-        it 'does not raise' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload.merge(iss: iss), long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
           expect do
-            JWT.decode(token, secret, true, verify_iss: true, algorithm: 'HS256')
-          end.not_to raise_error
+            JWT.decode(token, long_secret, true, verify_iss: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_iss is enabled without the iss option, so the iss claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_iss is set to true and iss is nil or false' do
+        it 'raises JWT::InvalidIssuerError when iss is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_iss: true, iss: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'raises JWT::InvalidIssuerError when iss is passed as a string key with nil' do
+          expect do
+            JWT.decode(token, secret, true, 'verify_iss' => true, 'iss' => nil, 'algorithm' => 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'raises JWT::InvalidIssuerError when iss is false even if the payload has iss: false' do
+          false_iss_token = JWT.encode(payload.merge(iss: false), secret)
+
+          expect do
+            JWT.decode(false_iss_token, secret, true, verify_iss: true, iss: false, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'prints no deprecation warning when iss is explicitly nil' do
+          JWT.configuration.deprecation_warnings = :warn
+          long_secret = 'a' * 32
+          long_token = JWT.encode(payload.merge(iss: iss), long_secret)
+
+          expect do
+            expect do
+              JWT.decode(long_token, long_secret, true, verify_iss: true, iss: nil, algorithm: 'HS256')
+            end.to raise_error(JWT::InvalidIssuerError)
+          end.not_to output.to_stderr
         end
       end
     end
@@ -631,10 +670,66 @@ RSpec.describe JWT do
       let(:token) { JWT.encode(payload, secret) }
 
       context 'when verify_aud is set to true and no audience given' do
-        it 'does not raise' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload, long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
           expect do
-            JWT.decode(token, secret, true, verify_aud: true, algorithm: 'HS256')
-          end.not_to raise_error
+            JWT.decode(token, long_secret, true, verify_aud: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_aud is enabled without the aud option, so the aud claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_aud is set to true and aud is nil or false' do
+        it 'raises JWT::InvalidAudError when aud is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_aud: true, aud: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidAudError)
+        end
+
+        it 'raises JWT::InvalidAudError when aud is false even if the payload has aud: false' do
+          false_aud_token = JWT.encode(payload.merge(aud: false), secret)
+
+          expect do
+            JWT.decode(false_aud_token, secret, true, verify_aud: true, aud: false, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidAudError)
+        end
+      end
+    end
+
+    context 'subject claim' do
+      let(:token) { JWT.encode(payload.merge(sub: 'alice'), secret) }
+
+      context 'when verify_sub is set to true and no subject given' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload.merge(sub: 'alice'), long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
+          expect do
+            JWT.decode(token, long_secret, true, verify_sub: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_sub is enabled without the sub option, so the sub claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_sub is set to true and sub is nil or false' do
+        it 'raises JWT::InvalidSubError when sub is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_sub: true, sub: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidSubError)
+        end
+
+        it 'raises JWT::InvalidSubError when sub is false even if the payload has sub: "false" or false' do
+          ['false', false].each do |claim_value|
+            false_sub_token = JWT.encode(payload.merge(sub: claim_value), secret)
+
+            expect do
+              JWT.decode(false_sub_token, secret, true, verify_sub: true, sub: false, algorithm: 'HS256')
+            end.to raise_error(JWT::InvalidSubError)
+          end
         end
       end
     end
