@@ -1,25 +1,11 @@
 # Upgrading ruby-jwt to >= 3.5.0
 
-## `JWT::JWK::EC#public_key` and `#verify_key` return a public-only key
+## Deprecation warnings
 
-`JWT::JWK::EC#public_key` and `#verify_key` now return a public-only `OpenSSL::PKey::EC` when the JWK holds a private key, matching `JWT::JWK::RSA`. Previously they returned the private key passed to `JWT::JWK.new`, so serialising `jwk.public_key` or `jwk.verify_key` exposed the private key.
-
-This is a bug fix rather than a breaking major change: both methods are documented to return public verification keys, and `JWT::JWK::RSA` already behaves this way. If your code relied on `public_key` or `verify_key` returning the private key object (for example, signing with `jwk.verify_key` or comparing `jwk.public_key == ec_private_key`), use `jwk.signing_key` or `jwk.keypair` instead.
-
-## `JWT::X5cKeyFinder` bounds chain length and checks `keyUsage`
-
-`JWT::X5cKeyFinder` now enforces two additional checks on the `x5c` header:
-
-- **Maximum chain length:** chains longer than 10 certificates (`JWT::X5cKeyFinder::MAX_CHAIN_LENGTH`) raise `JWT::MalformedTokenError` before any certificates are decoded.
-- **Leaf certificate `keyUsage`:** if the leaf certificate includes a `keyUsage` extension, it must permit `digitalSignature` or `nonRepudiation` (RFC 5280 section 4.2.1.3). Encryption-only or CA-only certificates (`keyEncipherment`, `keyCertSign`, `cRLSign`, etc.) now raise `JWT::VerificationError`. Certificates without a `keyUsage` extension continue to be accepted.
-
-## `iss`, `aud` and `sub` checks fail when the expected value is `nil`
-
-In `JWT.decode`, enabling `verify_iss`, `verify_aud` or `verify_sub` alongside an explicit `nil` expected value (for example, `iss: ENV['JWT_ISSUER']` when the environment variable is unset) previously skipped the check and accepted every token. It now fails closed with `JWT::InvalidIssuerError`, `JWT::InvalidAudError` or `JWT::InvalidSubError`. Passing `false` as the expected value also raises the claim error instead of `NoMethodError`.
-
-When `verify_iss`, `verify_aud` or `verify_sub` is enabled and the corresponding `iss`, `aud` or `sub` option is omitted altogether, the check is still skipped for backwards compatibility, but now prints a deprecation warning:
+These still work, but now print a deprecation warning:
 
 - **Enabling `verify_iss`, `verify_aud` or `verify_sub` without passing `iss`, `aud` or `sub`.** Pass the expected value, or set the `verify_*` option to `false`. This will raise in the next major version of ruby-jwt.
+- **Passing `enforce_hmac_key_length` as an option to `JWT.decode`.** The per-call option is ignored; remove it, or set `JWT.configuration.decode.enforce_hmac_key_length = true` globally if you want short HMAC keys rejected.
 
 # Upgrading ruby-jwt to >= 3.4.0
 
