@@ -108,6 +108,39 @@ RSpec.describe JWT::X5cKeyFinder do
         expect { keyfinder }.to raise_error(JWT::VerificationError, error)
       end
     end
+
+    context 'keyUsage extension' do
+      def cert_with_key_usage(key_usage)
+        cert = generate_cert(leaf_dn, leaf_key.public_key, leaf_serial, issuer: root_certificate, not_after: leaf_not_after)
+        ef = OpenSSL::X509::ExtensionFactory.new
+        ef.config = OpenSSL::Config.parse(leaf_cdp)
+        ef.subject_certificate = cert
+        ef.issuer_certificate = root_certificate
+        cert.add_extension(ef.create_extension('crlDistributionPoints', '@crlDistPts'))
+        cert.add_extension(ef.create_extension('keyUsage', key_usage))
+        cert.sign(leaf_signing_key, 'sha256')
+        cert
+      end
+
+      %w[digitalSignature nonRepudiation].each do |usage|
+        it "accepts a leaf certificate with keyUsage #{usage}" do
+          cert = cert_with_key_usage("critical, #{usage}")
+          key = described_class.new([root_certificate], [crl]).from([Base64.strict_encode64(cert.to_der)])
+
+          expect(key.public_key.to_der).to eq(cert.public_key.to_der)
+        end
+      end
+
+      ['critical, keyEncipherment', 'critical, keyCertSign, cRLSign', 'dataEncipherment', 'keyAgreement, decipherOnly'].each do |usage|
+        it "rejects a leaf certificate with keyUsage #{usage}" do
+          cert = cert_with_key_usage(usage)
+
+          expect do
+            described_class.new([root_certificate], [crl]).from([Base64.strict_encode64(cert.to_der)])
+          end.to raise_error(JWT::VerificationError, 'Certificate key usage does not permit digital signatures')
+        end
+      end
+    end
   end
 
   context 'CRL' do
@@ -157,6 +190,16 @@ RSpec.describe JWT::X5cKeyFinder do
 
     it 'raises JWT::MalformedTokenError for a valid certificate mixed with a non-string' do
       expect { described_class.new([root_certificate], [crl]).from([leaf_certificate, 123]) }.to raise_error(JWT::MalformedTokenError)
+    end
+
+    it 'raises JWT::MalformedTokenError when the chain exceeds MAX_CHAIN_LENGTH before decoding certificates' do
+      finder = described_class.new([root_certificate], [crl])
+      oversized_chain = Array.new(described_class::MAX_CHAIN_LENGTH + 1, 'not-even-base64!!!')
+      expect(OpenSSL::X509::Certificate).not_to receive(:new)
+
+      expect do
+        finder.from(oversized_chain)
+      end.to raise_error(JWT::MalformedTokenError, "x5c header contains too many certificates (maximum #{described_class::MAX_CHAIN_LENGTH})")
     end
 
     it 'surfaces as JWT::MalformedTokenError through JWT.decode with the x5c option' do
