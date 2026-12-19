@@ -163,7 +163,7 @@
   
 
   
-    <span class="summary_desc"><div class='inline'><p>Whether to enforce minimum HMAC key lengths.</p></div></span>
+    <span class="summary_desc"><div class='inline'><p>Whether to enforce minimum HMAC key lengths when signing and verifying.</p></div></span>
   
 </li>
 
@@ -483,7 +483,6 @@
       <pre class="lines">
 
 
-43
 44
 45
 46
@@ -495,10 +494,11 @@
 52
 53
 54
-55</pre>
+55
+56</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 43</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 44</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span>
   <span class='ivar'>@verify_expiration</span> <span class='op'>=</span> <span class='kw'>true</span>
@@ -565,7 +565,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -575,10 +574,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -609,7 +609,8 @@
   
 </h3><div class="docstring">
   <div class="discussion">
-    <p>Returns whether to enforce minimum HMAC key lengths. false disables validation (default).</p>
+    <p>Returns whether to enforce minimum HMAC key lengths when signing and verifying.
+Global setting only; not accepted as a per-call option to <code>JWT.decode</code>. false only warns about short keys (default).</p>
 
   </div>
 </div>
@@ -626,7 +627,8 @@
       
       
         &mdash;
-        <div class='inline'><p>whether to enforce minimum HMAC key lengths. false disables validation (default).</p></div>
+        <div class='inline'><p>whether to enforce minimum HMAC key lengths when signing and verifying.
+Global setting only; not accepted as a per-call option to <code>JWT.decode</code>. false only warns about short keys (default).</p></div>
       
     </li>
   
@@ -638,7 +640,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -648,10 +649,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -711,7 +713,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -721,10 +722,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -784,7 +786,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -794,10 +795,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -857,7 +859,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -867,10 +868,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -930,12 +932,12 @@
       <pre class="lines">
 
 
-30
 31
-32</pre>
+32
+33</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_verify_expiration'>verify_expiration</span>
   <span class='ivar'>@verify_expiration</span>
@@ -987,7 +989,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -997,10 +998,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -1060,7 +1062,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -1070,10 +1071,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -1133,7 +1135,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -1143,10 +1144,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -1206,7 +1208,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -1216,10 +1217,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -1279,7 +1281,6 @@
       <pre class="lines">
 
 
-30
 31
 32
 33
@@ -1289,10 +1290,11 @@
 37
 38
 39
-40</pre>
+40
+41</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 30</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 31</span>
 
 <span class='id identifier rubyid_attr_accessor'>attr_accessor</span> <span class='symbol'>:verify_expiration</span><span class='comma'>,</span>
 <span class='symbol'>:verify_not_before</span><span class='comma'>,</span>
@@ -1345,7 +1347,6 @@
       <pre class="lines">
 
 
-58
 59
 60
 61
@@ -1362,7 +1363,7 @@
 72</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 58</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 59</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_to_h'>to_h</span>
   <span class='lbrace'>{</span>
@@ -1375,8 +1376,7 @@
     <span class='label'>verify_sub:</span> <span class='id identifier rubyid_verify_sub'>verify_sub</span><span class='comma'>,</span>
     <span class='label'>leeway:</span> <span class='id identifier rubyid_leeway'>leeway</span><span class='comma'>,</span>
     <span class='label'>algorithms:</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span>
-    <span class='label'>required_claims:</span> <span class='id identifier rubyid_required_claims'>required_claims</span><span class='comma'>,</span>
-    <span class='label'>enforce_hmac_key_length:</span> <span class='id identifier rubyid_enforce_hmac_key_length'>enforce_hmac_key_length</span>
+    <span class='label'>required_claims:</span> <span class='id identifier rubyid_required_claims'>required_claims</span>
   <span class='rbrace'>}</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1389,7 +1389,7 @@
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 19 17:16:10 2026 by
+  Generated on Sat Dec 19 17:16:31 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>
