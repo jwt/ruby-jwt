@@ -33,12 +33,14 @@ module JWT
 
       def validate_is_numeric(payload, claim)
         return unless payload.is_a?(Hash)
-        return unless payload.key?(claim) ||
-                      payload.key?(claim.to_s)
 
-        return if payload[claim].is_a?(::Numeric) || payload[claim.to_s].is_a?(::Numeric)
+        [claim, claim.to_s].each do |key|
+          next unless payload.key?(key)
 
-        raise InvalidPayload, "#{claim} claim must be a Numeric value but it is a #{(payload[claim] || payload[claim.to_s]).class}"
+          value = payload[key]
+          raise InvalidPayload, "#{claim} claim must be a Numeric value but it is a #{value.class}" unless value.is_a?(::Numeric)
+          raise InvalidPayload, "#{claim} claim must be a finite Numeric value" unless value.finite?
+        end
       end
     end
   end

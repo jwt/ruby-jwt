@@ -6,6 +6,13 @@
 
 This is a bug fix rather than a breaking major change: both methods are documented to return public verification keys, and `JWT::JWK::RSA` already behaves this way. If your code relied on `public_key` or `verify_key` returning the private key object (for example, signing with `jwk.verify_key` or comparing `jwk.public_key == ec_private_key`), use `jwk.signing_key` or `jwk.keypair` instead.
 
+## `JWT::X5cKeyFinder` bounds chain length and checks `keyUsage`
+
+`JWT::X5cKeyFinder` now enforces two additional checks on the `x5c` header:
+
+- **Maximum chain length:** chains longer than 10 certificates (`JWT::X5cKeyFinder::MAX_CHAIN_LENGTH`) raise `JWT::MalformedTokenError` before any certificates are decoded.
+- **Leaf certificate `keyUsage`:** if the leaf certificate includes a `keyUsage` extension, it must permit `digitalSignature` or `nonRepudiation` (RFC 5280 section 4.2.1.3). Encryption-only or CA-only certificates (`keyEncipherment`, `keyCertSign`, `cRLSign`, etc.) now raise `JWT::VerificationError`. Certificates without a `keyUsage` extension continue to be accepted.
+
 ## Explicit `algorithm: nil` in `JWT.decode` no longer falls back to `HS256`
 
 Passing `algorithm: nil` (for example, `algorithm: ENV['JWT_ALG']` when the variable is unset) or `algorithm: false` to `JWT.decode` without an explicit `algorithms` option previously fell back to `JWT.configuration.decode.algorithms` (which defaults to `['HS256']`). It now raises `JWT::IncorrectAlgorithm` (`An algorithm must be specified`). Omit the `algorithm` option if you intend to use the configured default.
