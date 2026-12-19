@@ -1275,15 +1275,28 @@ RSpec.describe JWT do
   context 'when enforce_hmac_key_length is passed to JWT.decode' do
     let(:token) { JWT.encode(payload, 'a' * 32, 'HS256') }
 
-    [
-      { enforce_hmac_key_length: true },
-      { enforce_hmac_key_length: false },
-      { 'enforce_hmac_key_length' => true }
-    ].each do |option|
-      it "raises ArgumentError for #{option.inspect}" do
+    context 'when deprecation warnings are enabled' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      [
+        { enforce_hmac_key_length: true },
+        { enforce_hmac_key_length: false },
+        { 'enforce_hmac_key_length' => true }
+      ].each do |option|
+        it "prints a deprecation warning and decodes for #{option.inspect}" do
+          decoded = nil
+          expect do
+            decoded = JWT.decode(token, 'a' * 32, true, { algorithm: 'HS256' }.merge(option))
+          end.to output("[DEPRECATION WARNING] The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead. This will raise in the next major version of ruby-jwt.\n").to_stderr
+
+          expect(decoded.first).to eq(payload)
+        end
+      end
+
+      it 'does not print a deprecation warning when enforce_hmac_key_length is not passed' do
         expect do
-          JWT.decode(token, 'a' * 32, true, { algorithm: 'HS256' }.merge(option))
-        end.to raise_error(ArgumentError, /enforce_hmac_key_length cannot be passed as an option to JWT\.decode/)
+          JWT.decode(token, 'a' * 32, true, algorithm: 'HS256')
+        end.not_to output.to_stderr
       end
     end
 

@@ -26,7 +26,7 @@ module JWT
       #   @return [Array<String>] the list of required claims.
       # @!attribute [rw] enforce_hmac_key_length
       #   @return [Boolean] whether to enforce minimum HMAC key lengths when signing and verifying.
-      #     Global setting only; not accepted as a per-call option to `JWT.decode`. false disables validation (default).
+      #     Global setting only; not accepted as a per-call option to `JWT.decode`. false only warns about short keys (default).
 
       attr_accessor :verify_expiration,
                     :verify_not_before,
