@@ -41,7 +41,7 @@ module JWT
       end
 
       def public_key
-        @public_key ||= private? ? ::JWT::JWA::Ecdsa.create_public_key_from_point(ec_key.public_key) : ec_key
+        private? ? ::JWT::JWA::Ecdsa.create_public_key_from_point(ec_key.public_key) : ec_key
       end
 
       alias verify_key public_key

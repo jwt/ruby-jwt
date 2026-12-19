@@ -140,6 +140,15 @@ RSpec.describe JWT::JWK::AKP do
 
       expect(jwk.verify_key).to equal(public_key)
     end
+
+    it 'works on frozen private and public JWKs' do
+      frozen_private = described_class.new(private_key).freeze
+      expect(frozen_private.verify_key.public_to_der).to eq(private_key.public_to_der)
+      expect { frozen_private.verify_key.private_to_der }.to raise_error(OpenSSL::PKey::PKeyError)
+
+      frozen_public = described_class.new(public_key).freeze
+      expect(frozen_public.verify_key).to equal(public_key)
+    end
   end
 
   describe '#export' do

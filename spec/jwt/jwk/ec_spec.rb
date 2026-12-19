@@ -109,6 +109,23 @@ RSpec.describe JWT::JWK::EC do
       end
     end
 
+    context 'when the JWK is frozen' do
+      it 'returns a public-only key without raising FrozenError' do
+        jwk = described_class.new(ec_key).freeze
+
+        expect(jwk.public_key.private_key?).to eq(false)
+        expect(jwk.verify_key.private_key?).to eq(false)
+      end
+
+      it 'works when decoding with a frozen JWK in a JWKS' do
+        jwk = described_class.new(ec_key).freeze
+        token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, 'ES384', kid: jwk.kid)
+        jwks = JWT::JWK::Set.new(jwk).freeze
+
+        expect(JWT.decode(token, nil, true, algorithms: ['ES384'], jwks: jwks).first).to eq('data' => 'test')
+      end
+    end
+
     context 'when the JWK is imported from a private JWK hash' do
       subject(:jwk) { described_class.import(described_class.new(ec_key).export(include_private: true)) }
 
