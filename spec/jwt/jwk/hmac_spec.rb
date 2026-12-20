@@ -81,6 +81,30 @@ RSpec.describe JWT::JWK::HMAC do
       end
     end
 
+    context 'when k is not a string' do
+      [7, 1.5, true, ['x'], { 'a' => 1 }].each do |value|
+        context "when k is #{value.inspect}" do
+          let(:params) { { kty: 'oct', k: value, kid: 'oct-key' } }
+
+          it 'raises a JWT::JWKError when the key is used' do
+            jwk = subject
+            %i[verify_key signing_key keypair].each do |method_name|
+              expect { jwk.public_send(method_name) }.to raise_error(JWT::JWKError, 'HMAC JWK key parameter k must be a base64url-encoded string')
+            end
+          end
+        end
+      end
+
+      it 'raises a JWT::JWKError when decoding with a JWKS' do
+        token = JWT.encode({ 'sub' => '1' }, 'k' * 32, 'HS256', kid: 'oct-key')
+        jwks = { keys: [{ kty: 'oct', k: 7, kid: 'oct-key' }] }
+
+        expect do
+          JWT.decode(token, nil, true, algorithms: ['HS256'], jwks: jwks)
+        end.to raise_error(JWT::JWKError, 'HMAC JWK key parameter k must be a base64url-encoded string')
+      end
+    end
+
     context 'when example from RFC' do
       let(:params) { { kty: 'oct', k: 'AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow' } }
 
