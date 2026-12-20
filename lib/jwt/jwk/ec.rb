@@ -207,6 +207,8 @@ module JWT
       end
 
       def decode_octets(base64_encoded_coordinate)
+        raise JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings' unless base64_encoded_coordinate.is_a?(String)
+
         bytes = ::JWT::Base64.url_decode(base64_encoded_coordinate)
         # Some base64 encoders on some platform omit a single 0-byte at
         # the start of either Y or X coordinate of the elliptic curve point.

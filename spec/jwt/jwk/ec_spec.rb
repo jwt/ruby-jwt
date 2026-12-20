@@ -411,6 +411,36 @@ RSpec.describe JWT::JWK::EC do
       end
     end
 
+    context 'when a key parameter is not a string' do
+      let(:ec_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+      let(:keypair) { ec_key }
+      let(:include_private) { true }
+
+      %i[x y d].each do |member|
+        [7, 1.5, true, ['x'], { 'a' => 1 }].each do |value|
+          context "when #{member} is #{value.inspect}" do
+            let(:params) { exported_key.merge(member => value) }
+
+            it 'raises a JWT::JWKError when the key is used' do
+              jwk = subject
+              %i[verify_key private? export].each do |method_name|
+                expect { jwk.public_send(method_name) }.to raise_error(JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings')
+              end
+            end
+          end
+        end
+      end
+
+      it 'raises a JWT::JWKError when decoding with a JWKS' do
+        token = JWT.encode({ 'sub' => '1' }, ec_key, 'ES256', kid: 'ec-key')
+        jwks = { keys: [exported_key.merge(x: 7, kid: 'ec-key')] }
+
+        expect do
+          JWT.decode(token, nil, true, algorithms: ['ES256'], jwks: jwks)
+        end.to raise_error(JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings')
+      end
+    end
+
     context 'when the private key does not belong to the public point' do
       %w[P-256 P-384 P-521 P-256K].each do |crv|
         context "when crv=#{crv}" do

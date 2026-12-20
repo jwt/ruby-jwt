@@ -70,6 +70,8 @@ module JWT
       private
 
       def secret
+        raise JWT::JWKError, 'HMAC JWK key parameter k must be a base64url-encoded string' unless self[:k].is_a?(String)
+
         @secret ||= ::JWT::Base64.url_decode(self[:k])
       end
 
