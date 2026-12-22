@@ -6,9 +6,6 @@ module JWT
     class Ps
       include JWT::JWA::SigningAlgorithm
 
-      SHORT_KEY_WARNING = 'Verifying with RSA keys shorter than 2048 bits is deprecated and will be rejected in the next major version of ruby-jwt.'
-      private_constant :SHORT_KEY_WARNING
-
       def initialize(alg)
         @alg = alg
         @digest_algorithm = alg.sub('PS', 'sha')
@@ -17,7 +14,7 @@ module JWT
       def sign(data:, signing_key:)
         raise_sign_error!("The given key is a #{signing_key.class}. It has to be an OpenSSL::PKey::RSA instance.") unless signing_key.is_a?(::OpenSSL::PKey::RSA)
         raise_sign_error!('The given key is not a private key') unless signing_key.private?
-        raise_sign_error!('The key length must be greater than or equal to 2048 bits') if signing_key.n.num_bits < 2048
+        raise_sign_error!("The key length must be greater than or equal to #{min_key_bits} bits") if signing_key.n.num_bits < min_key_bits
 
         signing_key.sign_pss(digest_algorithm, data, salt_length: :digest, mgf1_hash: digest_algorithm)
       end
@@ -28,7 +25,7 @@ module JWT
         return false unless signature.bytesize == verification_key.n.num_bytes
 
         verify_pss(verification_key, signature, data).tap do |valid|
-          Deprecations.warning(SHORT_KEY_WARNING) if valid && verification_key.n.num_bits < 2048
+          Deprecations.warning(short_key_warning) if valid && verification_key.n.num_bits < min_key_bits
         end
       rescue OpenSSL::PKey::PKeyError
         raise JWT::VerificationError, 'Signature verification raised'
@@ -41,6 +38,14 @@ module JWT
       private
 
       attr_reader :digest_algorithm
+
+      def min_key_bits
+        JWT.configuration.rsa_min_key_bits
+      end
+
+      def short_key_warning
+        "Verifying with RSA keys shorter than #{min_key_bits} bits is deprecated and will be rejected in the next major version of ruby-jwt."
+      end
 
       def verify_pss(verification_key, signature, data)
         return true if verification_key.verify_pss(digest_algorithm, signature, data, salt_length: :digest, mgf1_hash: digest_algorithm)

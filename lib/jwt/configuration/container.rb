@@ -13,7 +13,10 @@ module JWT
       #   @return [JwkConfiguration] the JWK configuration.
       # @!attribute [rw] strict_base64_decoding
       #   @return [Boolean] whether strict Base64 decoding is enabled.
-      attr_accessor :decode, :jwk, :strict_base64_decoding
+      # @!attribute [rw] rsa_min_key_bits
+      #   @return [Integer] the shortest RSA key accepted for the RS* and PS* algorithms. Signing with a shorter key raises,
+      #     verifying with one prints a deprecation warning. Defaults to 2048.
+      attr_accessor :decode, :jwk, :strict_base64_decoding, :rsa_min_key_bits
 
       # @!attribute [r] deprecation_warnings
       #   @return [Symbol] the deprecation warnings setting.
@@ -30,6 +33,7 @@ module JWT
       def reset!
         @decode                 = DecodeConfiguration.new
         @jwk                    = JwkConfiguration.new
+        @rsa_min_key_bits       = 2048
 
         self.deprecation_warnings = :once
       end
