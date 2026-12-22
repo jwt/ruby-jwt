@@ -17,6 +17,26 @@ RSpec.describe JWT do
     end
   end
 
+  describe 'JWT.configuration.rsa_min_key_bits' do
+    it 'defaults to 2048' do
+      expect(described_class.configuration.rsa_min_key_bits).to eq(2048)
+    end
+
+    it 'can be changed' do
+      described_class.configuration.rsa_min_key_bits = 2047
+
+      expect(described_class.configuration.rsa_min_key_bits).to eq(2047)
+    end
+
+    ['2047', nil, 0, -1, 2047.0].each do |value|
+      it "raises an ArgumentError for #{value.inspect}" do
+        expect do
+          described_class.configuration.rsa_min_key_bits = value
+        end.to raise_error(ArgumentError, "Invalid rsa_min_key_bits value #{value.inspect}. Expected a positive Integer")
+      end
+    end
+  end
+
   describe 'JWT.configuration.decode.to_h' do
     it 'does not include the global-only enforce_hmac_key_length setting' do
       described_class.configuration.decode.enforce_hmac_key_length = true
