@@ -35,6 +35,21 @@ RSpec.describe 'README.md code test' do
       expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'RS256' }])
     end
 
+    it 'RSA with a 2047-bit key' do
+      JWT.configuration.rsa_min_key_bits = 2047
+
+      rsa_private = OpenSSL::PKey::RSA.generate(2047)
+
+      token = JWT::Token.new(payload: { data: 'test' })
+      token.sign!(algorithm: 'RS256', key: rsa_private)
+
+      encoded_token = JWT::EncodedToken.new(token.jwt)
+      encoded_token.verify!(signature: { algorithm: 'RS256', key: rsa_private.public_key })
+
+      expect(encoded_token.payload).to eq('data' => 'test')
+      expect(encoded_token.header).to eq('alg' => 'RS256')
+    end
+
     it 'ECDSA' do
       ecdsa_private = OpenSSL::PKey::EC.generate('prime256v1')
       skip 'OpenSSL::PKey::EC#public_to_der requires openssl 3.0 or later' unless ecdsa_private.respond_to?(:public_to_der)

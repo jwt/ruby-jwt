@@ -110,6 +110,21 @@ decoded_token = JWT.decode(token, rsa_public, true, { algorithm: 'RS256' })
 #    ]
 ```
 
+Signing requires a key of at least 2048 bits, and verifying with a shorter key prints a deprecation warning. To use a shorter key, for example a 2047-bit key issued by a third party, lower the minimum. The setting also applies to RSASSA-PSS.
+
+```ruby
+JWT.configuration.rsa_min_key_bits = 2047
+
+rsa_private = OpenSSL::PKey::RSA.generate(2047)
+
+token = JWT::Token.new(payload: { data: 'test' })
+token.sign!(algorithm: 'RS256', key: rsa_private)
+
+encoded_token = JWT::EncodedToken.new(token.jwt)
+encoded_token.verify!(signature: { algorithm: 'RS256', key: rsa_private.public_key })
+encoded_token.payload # => {"data"=>"test"}
+```
+
 ### **ECDSA**
 
 - ES256 - ECDSA using P-256 and SHA-256
