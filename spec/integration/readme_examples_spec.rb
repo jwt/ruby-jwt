@@ -35,6 +35,21 @@ RSpec.describe 'README.md code test' do
       expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'RS256' }])
     end
 
+    it 'RSA with a 2047-bit key' do
+      JWT.configuration.rsa_min_key_bits = 2047
+
+      rsa_private = OpenSSL::PKey::RSA.generate(2047)
+
+      token = JWT::Token.new(payload: { data: 'test' })
+      token.sign!(algorithm: 'RS256', key: rsa_private)
+
+      encoded_token = JWT::EncodedToken.new(token.jwt)
+      encoded_token.verify!(signature: { algorithm: 'RS256', key: rsa_private.public_key })
+
+      expect(encoded_token.payload).to eq('data' => 'test')
+      expect(encoded_token.header).to eq('alg' => 'RS256')
+    end
+
     it 'ECDSA' do
       ecdsa_private = OpenSSL::PKey::EC.generate('prime256v1')
       skip 'OpenSSL::PKey::EC#public_to_der requires openssl 3.0 or later' unless ecdsa_private.respond_to?(:public_to_der)
@@ -45,6 +60,18 @@ RSpec.describe 'README.md code test' do
       decoded_token = JWT.decode(token, ecdsa_public, true, { algorithm: 'ES256' })
 
       expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ES256' }])
+    end
+
+    it 'ML-DSA' do
+      skip 'ML-DSA requires OpenSSL 3.5 or later' unless ml_dsa_supported?
+
+      ml_dsa_private = OpenSSL::PKey.generate_key('ML-DSA-87')
+      ml_dsa_public  = OpenSSL::PKey.read(ml_dsa_private.public_to_der)
+
+      token = JWT.encode(payload, ml_dsa_private, 'ML-DSA-87')
+      decoded_token = JWT.decode(token, ml_dsa_public, true, { algorithm: 'ML-DSA-87' })
+
+      expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ML-DSA-87' }])
     end
 
     if Gem::Version.new(OpenSSL::VERSION) >= Gem::Version.new('2.1')
@@ -177,6 +204,17 @@ RSpec.describe 'README.md code test' do
       encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 
       expect(encoded_token.payload).to eq('data' => 'test')
+    end
+
+    it 'rejects a padded token with strict_base64url' do
+      token = JWT::Token.new(payload: { data: 'test' })
+      token.sign!(algorithm: 'HS256', key: hmac_secret)
+      padded_jwt = "#{token.jwt}="
+
+      expect(JWT::EncodedToken.new(padded_jwt).verify_signature!(algorithm: 'HS256', key: hmac_secret)).to eq(nil)
+      expect do
+        JWT::EncodedToken.new(padded_jwt, strict_base64url: true).verify_signature!(algorithm: 'HS256', key: hmac_secret)
+      end.to raise_error(JWT::Base64DecodeError)
     end
   end
 
@@ -356,7 +394,7 @@ RSpec.describe 'README.md code test' do
 
       expect do
         JWT.decode(token, hmac_secret, true, { 'sub' => 'sub', verify_sub: true, algorithm: 'HS256' })
-      end.not_to raise_error
+      end.to raise_error(JWT::InvalidSubError)
     end
 
     it 'standalone claim verification' do
@@ -504,6 +542,22 @@ RSpec.describe 'README.md code test' do
           # Handle other token related issues e.g. no kid in header, no matching public key found etc.
         end
       end
+    end
+
+    it 'AKP (ML-DSA) keys' do
+      skip 'ML-DSA requires OpenSSL 3.5 or later' unless ml_dsa_supported?
+
+      payload = { data: 'test' }
+      jwk = JWT::JWK.new(OpenSSL::PKey.generate_key('ML-DSA-87'))
+
+      expect(jwk.export.keys).to contain_exactly(:kty, :alg, :pub, :kid)
+      expect(jwk.export).to include(kty: 'AKP', alg: 'ML-DSA-87')
+      expect(jwk.export(include_private: true).keys).to contain_exactly(:kty, :alg, :pub, :priv, :kid)
+
+      token = JWT.encode(payload, jwk, jwk[:alg], { kid: jwk[:kid] })
+      decoded_token = JWT.decode(token, nil, true, { algorithms: ['ML-DSA-87'], jwks: JWT::JWK::Set.new(jwk).export })
+
+      expect(decoded_token).to eq([{ 'data' => 'test' }, { 'alg' => 'ML-DSA-87', 'kid' => jwk[:kid] }])
     end
 
     it 'JWK import and export' do

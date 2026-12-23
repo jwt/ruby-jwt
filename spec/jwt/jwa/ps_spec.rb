@@ -64,6 +64,32 @@ RSpec.describe JWT::JWA::Ps do
         end.to raise_error(JWT::EncodeError, 'The key length must be greater than or equal to 2048 bits')
       end
     end
+
+    context 'with a 2047-bit key' do
+      let(:rsa_key) { OpenSSL::PKey::RSA.generate(2047) }
+
+      it 'raises an error' do
+        expect do
+          ps256_instance.sign(data: data, signing_key: rsa_key)
+        end.to raise_error(JWT::EncodeError, 'The key length must be greater than or equal to 2048 bits')
+      end
+
+      context 'when rsa_min_key_bits is configured to 2047' do
+        before { JWT.configuration.rsa_min_key_bits = 2047 }
+
+        it 'signs the data' do
+          signature = ps256_instance.sign(data: data, signing_key: rsa_key)
+
+          expect(ps256_instance.verify(data: data, signature: signature, verification_key: rsa_key.public_key)).to be(true)
+        end
+
+        it 'raises an error for a shorter key' do
+          expect do
+            ps256_instance.sign(data: data, signing_key: OpenSSL::PKey::RSA.generate(1024))
+          end.to raise_error(JWT::EncodeError, 'The key length must be greater than or equal to 2047 bits')
+        end
+      end
+    end
   end
 
   describe '#verify' do
@@ -88,6 +114,98 @@ RSpec.describe JWT::JWA::Ps do
     context 'with an invalid signature' do
       it 'raises a verification error' do
         expect(ps256_instance.verify(data: data, signature: 'invalid_signature', verification_key: rsa_key)).to be(false)
+      end
+    end
+
+    context 'when the signature has the wrong length' do
+      # About one signature in 256 starts with a zero byte.
+      def signed_with_leading_zero(instance)
+        (1..10_000).each do |i|
+          signed_data = "test data #{i}"
+          signature = instance.sign(data: signed_data, signing_key: rsa_key)
+          return [signed_data, signature] if signature.getbyte(0).zero?
+        end
+        raise 'No signature started with a zero byte'
+      end
+
+      it 'rejects a signature with its leading zero byte removed' do
+        signed_data, signature = signed_with_leading_zero(ps256_instance)
+
+        expect(ps256_instance.verify(data: signed_data, signature: signature, verification_key: rsa_key)).to be(true)
+        expect(ps256_instance.verify(data: signed_data, signature: signature[1..-1], verification_key: rsa_key)).to be(false)
+      end
+
+      it 'rejects a signature with a zero byte added in front' do
+        expect(ps256_instance.verify(data: data, signature: "\x00#{ps256_signature}".b, verification_key: rsa_key)).to be(false)
+      end
+    end
+
+    context 'when deprecation warnings are printed' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      [0, :max].each do |salt_length|
+        it "verifies a signature with salt length #{salt_length} and prints a deprecation warning" do
+          other_salt_signature = rsa_key.sign_pss('sha256', data, salt_length: salt_length, mgf1_hash: 'sha256')
+
+          expect do
+            expect(ps256_instance.verify(data: data, signature: other_salt_signature, verification_key: rsa_key)).to be(true)
+          end.to output(/\[DEPRECATION WARNING\] PS256 signatures with a salt that is not as long as the hash are deprecated/).to_stderr
+        end
+      end
+
+      it 'prints no warning for a salt as long as the hash' do
+        expect { ps256_instance.verify(data: data, signature: ps256_signature, verification_key: rsa_key) }.not_to output.to_stderr
+      end
+
+      it 'prints no warning for an invalid signature' do
+        expect do
+          expect(ps256_instance.verify(data: data, signature: 'invalid_signature', verification_key: rsa_key)).to be(false)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints a deprecation warning for a key shorter than 2048 bits' do
+        short_key = OpenSSL::PKey::RSA.generate(1024)
+        short_signature = short_key.sign_pss('sha256', data, salt_length: :digest, mgf1_hash: 'sha256')
+
+        expect do
+          expect(ps256_instance.verify(data: data, signature: short_signature, verification_key: short_key.public_key)).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] Verifying with RSA keys shorter than 2048 bits is deprecated/).to_stderr
+      end
+
+      it 'prints no warning for a key shorter than 2048 bits when the signature does not verify' do
+        short_key = OpenSSL::PKey::RSA.generate(1024)
+
+        expect do
+          expect(ps256_instance.verify(data: data, signature: 'invalid_signature', verification_key: short_key.public_key)).to be(false)
+        end.not_to output.to_stderr
+      end
+
+      context 'with a 2047-bit key' do
+        let(:short_key) { OpenSSL::PKey::RSA.generate(2047) }
+        let(:short_signature) { short_key.sign_pss('sha256', data, salt_length: :digest, mgf1_hash: 'sha256') }
+
+        it 'prints a deprecation warning' do
+          expect do
+            expect(ps256_instance.verify(data: data, signature: short_signature, verification_key: short_key.public_key)).to be(true)
+          end.to output(/\[DEPRECATION WARNING\] Verifying with RSA keys shorter than 2048 bits is deprecated/).to_stderr
+        end
+
+        it 'prints no warning when rsa_min_key_bits is configured to 2047' do
+          JWT.configuration.rsa_min_key_bits = 2047
+
+          expect do
+            expect(ps256_instance.verify(data: data, signature: short_signature, verification_key: short_key.public_key)).to be(true)
+          end.not_to output.to_stderr
+        end
+      end
+
+      it 'prints a deprecation warning for a key shorter than the configured rsa_min_key_bits' do
+        ps256_signature
+        JWT.configuration.rsa_min_key_bits = 4096
+
+        expect do
+          expect(ps256_instance.verify(data: data, signature: ps256_signature, verification_key: rsa_key)).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] Verifying with RSA keys shorter than 4096 bits is deprecated/).to_stderr
       end
     end
 

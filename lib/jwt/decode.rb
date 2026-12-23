@@ -11,20 +11,36 @@ module JWT
                       :algorithm,
                       'algorithms',
                       :algorithms].freeze
+
+    # Converts String option keys to Symbols. A Symbol key wins over the same key given as a String.
+    # Only the top-level keys are converted.
+    #
+    # @param options [Hash] the options given to JWT.decode.
+    # @return [Hash] the options with Symbol keys.
+    # @api private
+    def self.symbolize_keys(options)
+      return options unless options.is_a?(Hash) && options.each_key.any?(String)
+
+      string_keyed, rest = options.partition { |key, _value| key.is_a?(String) }
+      string_keyed.to_h.transform_keys(&:to_sym).merge(rest.to_h)
+    end
+
     # Initializes a new Decode instance.
     #
     # @param jwt [String] the JWT to decode.
     # @param key [String, Array<String>] the key(s) to use for verification.
     # @param verify [Boolean] whether to verify the token's signature.
-    # @param options [Hash] additional options for decoding and verification.
+    # @param options [Hash] additional options for decoding and verification. Top-level String keys are treated as Symbols.
     # @param keyfinder [Proc] an optional key finder block to dynamically find the key for verification.
     # @raise [JWT::Error] if decoding or verification fails.
     def initialize(jwt, key, verify, options, &keyfinder)
       raise JWT::MalformedTokenError, 'Nil JSON web token' unless jwt
 
-      @token = EncodedToken.new(jwt)
+      @options = self.class.symbolize_keys(options)
+      Deprecations.warning('The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead.') if @options.key?(:enforce_hmac_key_length)
+
+      @token = EncodedToken.new(jwt, strict_base64url: @options[:strict_base64url] || false)
       @key = key
-      @options = options
       @verify = verify
       @keyfinder = keyfinder
     end
@@ -38,6 +54,7 @@ module JWT
         verify_algo
         set_key
         verify_signature
+        verify_known_crit
         Claims::DecodeVerifier.verify!(token.unverified_payload, @options)
       end
 
@@ -49,11 +66,15 @@ module JWT
     attr_reader :token
 
     def verify_signature
-      return if none_algorithm?
+      key = none_algorithm? && allowed_and_valid_algorithms.all?(JWA::None) ? '' : @key
+      raise JWT::SignatureError, 'No verification key available' unless key
 
-      raise JWT::SignatureError, 'No verification key available' unless @key
+      token.verify_signature!(algorithm: allowed_and_valid_algorithms, key: key)
+    end
 
-      token.verify_signature!(algorithm: allowed_and_valid_algorithms, key: @key)
+    def verify_known_crit
+      known_crit = @options[:known_crit]
+      token.verify_claims!(known_crit: known_crit) if known_crit
     end
 
     def verify_algo

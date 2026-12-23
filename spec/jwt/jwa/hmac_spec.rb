@@ -104,6 +104,50 @@ RSpec.describe JWT::JWA::Hmac do
           expect { subject }.not_to raise_error
         end
       end
+
+      context 'when a custom algorithm has no listed minimum length' do
+        let(:instance) { described_class.new('HS1', OpenSSL::Digest::SHA1) }
+        let(:hmac_secret) { 'short' }
+
+        it 'uses the length of the hash output as the minimum' do
+          expect { subject }.to raise_error(JWT::EncodeError, 'HMAC key must be at least 20 bytes for HS1 algorithm')
+        end
+      end
+    end
+
+    context 'when deprecation warnings are printed' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      context 'when key shorter than algorithm minimum' do
+        it 'prints a deprecation warning' do
+          expect { subject }.to output(/\[DEPRECATION WARNING\] HMAC keys shorter than 32 bytes for HS256 are deprecated/).to_stderr
+        end
+      end
+
+      context 'when key meets minimum length' do
+        let(:hmac_secret) { 'a' * 32 }
+
+        it 'prints no warning' do
+          expect { subject }.not_to output.to_stderr
+        end
+      end
+
+      context 'when a custom algorithm gets a key shorter than its hash output' do
+        let(:instance) { described_class.new('HS1', OpenSSL::Digest::SHA1) }
+        let(:hmac_secret) { 'short' }
+
+        it 'prints a deprecation warning' do
+          expect { subject }.to output(/\[DEPRECATION WARNING\] HMAC keys shorter than 20 bytes for HS1 are deprecated/).to_stderr
+        end
+      end
+
+      context 'when enforce_hmac_key_length rejects the key' do
+        before { JWT.configuration.decode.enforce_hmac_key_length = true }
+
+        it 'prints no warning' do
+          expect { expect { subject }.to raise_error(JWT::EncodeError) }.not_to output.to_stderr
+        end
+      end
     end
   end
 
@@ -224,6 +268,34 @@ RSpec.describe JWT::JWA::Hmac do
 
         it 'does not raise error' do
           expect { subject }.not_to raise_error
+        end
+      end
+    end
+
+    context 'when deprecation warnings are printed' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      let(:signature) { valid_signature }
+
+      context 'when key shorter than algorithm minimum' do
+        it 'verifies the signature and prints a deprecation warning' do
+          expect { expect(subject).to be(true) }.to output(/\[DEPRECATION WARNING\] HMAC keys shorter than 32 bytes for HS256 are deprecated/).to_stderr
+        end
+      end
+
+      context 'when key shorter than algorithm minimum and the signature does not match' do
+        let(:signature) { [60, 56, 87, 72, 185, 194].pack('C*') }
+
+        it 'prints no warning' do
+          expect { expect(subject).to be(false) }.not_to output.to_stderr
+        end
+      end
+
+      context 'when key meets minimum length' do
+        let(:hmac_secret) { 'a' * 32 }
+
+        it 'prints no warning' do
+          expect { subject }.not_to output.to_stderr
         end
       end
     end

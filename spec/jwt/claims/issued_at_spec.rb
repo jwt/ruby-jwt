@@ -101,6 +101,22 @@ RSpec.describe JWT::Claims::IssuedAt do
     end
   end
 
+  context 'when iat is negative infinity' do
+    let(:payload) { { 'iat' => -Float::INFINITY } }
+
+    it 'fails validation' do
+      expect { verify! }.to raise_error(JWT::InvalidIatError)
+    end
+  end
+
+  context 'when iat is NaN' do
+    let(:payload) { { 'iat' => Float::NAN } }
+
+    it 'fails validation' do
+      expect { verify! }.to raise_error(JWT::InvalidIatError)
+    end
+  end
+
   context 'when iat is not a number' do
     let(:payload) { { 'iat' => 'not_a_number' } }
 

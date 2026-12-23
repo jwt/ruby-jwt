@@ -46,10 +46,94 @@ RSpec.describe JWT::JWK::EC do
   end
 
   describe '#public_key' do
-    subject(:jwk) { described_class.new(ec_key) }
+    context 'when the JWK has a private key' do
+      %w[prime256v1 secp256k1 secp384r1 secp521r1].each do |curve|
+        context "with curve #{curve}" do
+          let(:curve_key) { OpenSSL::PKey::EC.generate(curve) }
+          let(:jwk) { described_class.new(curve_key) }
 
-    it 'returns the key' do
-      expect(jwk.public_key).to eq(ec_key)
+          it 'returns a public-only key matching the curve and point' do
+            key = jwk.public_key
+
+            expect(key).to be_a(OpenSSL::PKey::EC)
+            expect(key.private_key?).to eq(false)
+            expect(key.public_key?).to eq(true)
+            expect(key.group.curve_name).to eq(curve)
+            expect(key.public_key).to eq(curve_key.public_key)
+            expect(key.to_pem).to include('BEGIN PUBLIC KEY')
+            expect(key.to_pem).not_to include('PRIVATE KEY')
+          end
+
+          it 'verifies tokens signed by the JWK and cannot be used to sign' do
+            alg = JWT::JWA::Ecdsa.curve_by_name(curve)[:algorithm]
+            token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, alg)
+
+            expect(JWT.decode(token, jwk.public_key, true, algorithm: alg).first).to eq('data' => 'test')
+            expect { JWT.encode({ 'data' => 'test' }, jwk.public_key, alg) }.to raise_error(JWT::EncodeError, 'The given key is not a private key')
+          end
+        end
+      end
+    end
+
+    context 'when the JWK has only a public key' do
+      let(:public_ec_key) { test_pkey('ec256-public.pem') }
+      subject(:jwk) { described_class.new(public_ec_key) }
+
+      it 'returns the public key' do
+        expect(jwk.public_key).to eq(public_ec_key)
+        expect(jwk.public_key.private_key?).to eq(false)
+      end
+    end
+  end
+
+  describe '#verify_key' do
+    context 'when the JWK has a private key' do
+      subject(:jwk) { described_class.new(ec_key) }
+
+      it 'returns a public-only key without the private part' do
+        key = jwk.verify_key
+
+        expect(key).to be_a(OpenSSL::PKey::EC)
+        expect(key.private_key?).to eq(false)
+        expect(key.public_key?).to eq(true)
+        expect(key.public_key).to eq(ec_key.public_key)
+        expect(key.to_pem).to include('BEGIN PUBLIC KEY')
+        expect(key.to_pem).not_to include('PRIVATE KEY')
+      end
+
+      it 'verifies tokens signed by the JWK and cannot be used to sign' do
+        token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, 'ES384')
+
+        expect(JWT.decode(token, jwk.verify_key, true, algorithm: 'ES384').first).to eq('data' => 'test')
+        expect { JWT.encode({ 'data' => 'test' }, jwk.verify_key, 'ES384') }.to raise_error(JWT::EncodeError, 'The given key is not a private key')
+      end
+    end
+
+    context 'when the JWK is frozen' do
+      it 'returns a public-only key without raising FrozenError' do
+        jwk = described_class.new(ec_key).freeze
+
+        expect(jwk.public_key.private_key?).to eq(false)
+        expect(jwk.verify_key.private_key?).to eq(false)
+      end
+
+      it 'works when decoding with a frozen JWK in a JWKS' do
+        jwk = described_class.new(ec_key).freeze
+        token = JWT.encode({ 'data' => 'test' }, jwk.signing_key, 'ES384', kid: jwk.kid)
+        jwks = JWT::JWK::Set.new(jwk).freeze
+
+        expect(JWT.decode(token, nil, true, algorithms: ['ES384'], jwks: jwks).first).to eq('data' => 'test')
+      end
+    end
+
+    context 'when the JWK is imported from a private JWK hash' do
+      subject(:jwk) { described_class.import(described_class.new(ec_key).export(include_private: true)) }
+
+      it 'returns a public-only key' do
+        expect(jwk.private?).to eq(true)
+        expect(jwk.verify_key.private_key?).to eq(false)
+        expect(jwk.verify_key.public_key).to eq(ec_key.public_key)
+      end
     end
   end
 
@@ -97,6 +181,25 @@ RSpec.describe JWT::JWK::EC do
 
         # `d` is the private part.
         expect(subject).to include(:d)
+      end
+    end
+
+    # RFC 7518 section 6.2.2.1: d is as long as the curve order, so a private key
+    # that starts with zero bytes keeps them
+    { 'P-256' => 32, 'P-256K' => 32, 'P-384' => 48, 'P-521' => 66 }.each do |crv, size|
+      context "when a #{crv} private key with leading zero bytes is exported" do
+        # The private key 1 has the generator as its public key
+        let(:keypair) do
+          generator = OpenSSL::PKey::EC::Group.new(described_class.to_openssl_curve(crv)).generator
+          x, y = generator.to_bn.to_s(2).unpack("xa#{size}a#{size}").map { |coordinate| JWT::Base64.url_encode(coordinate) }
+          described_class.new({ kty: 'EC', crv: crv, x: x, y: y, d: JWT::Base64.url_encode("\x01") }).keypair
+        end
+
+        it 'pads d to the length of the curve order' do
+          d = JWT::Base64.url_decode(described_class.new(keypair).export(include_private: true)[:d])
+
+          expect(d).to eq("#{"\x00" * (size - 1)}\x01")
+        end
       end
     end
 
@@ -303,6 +406,70 @@ RSpec.describe JWT::JWK::EC do
             expect do
               JWT.decode(token, nil, true, algorithms: ['ES256'], jwks: jwks)
             end.to raise_error(JWT::JWKError, /Invalid EC point for curve/)
+          end
+        end
+      end
+    end
+
+    context 'when a key parameter is not a string' do
+      let(:ec_key) { OpenSSL::PKey::EC.generate('prime256v1') }
+      let(:keypair) { ec_key }
+      let(:include_private) { true }
+
+      %i[x y d].each do |member|
+        [7, 1.5, true, ['x'], { 'a' => 1 }].each do |value|
+          context "when #{member} is #{value.inspect}" do
+            let(:params) { exported_key.merge(member => value) }
+
+            it 'raises a JWT::JWKError when the key is used' do
+              jwk = subject
+              %i[verify_key private? export].each do |method_name|
+                expect { jwk.public_send(method_name) }.to raise_error(JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings')
+              end
+            end
+          end
+        end
+      end
+
+      it 'raises a JWT::JWKError when decoding with a JWKS' do
+        token = JWT.encode({ 'sub' => '1' }, ec_key, 'ES256', kid: 'ec-key')
+        jwks = { keys: [exported_key.merge(x: 7, kid: 'ec-key')] }
+
+        expect do
+          JWT.decode(token, nil, true, algorithms: ['ES256'], jwks: jwks)
+        end.to raise_error(JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings')
+      end
+    end
+
+    context 'when the private key does not belong to the public point' do
+      %w[P-256 P-384 P-521 P-256K].each do |crv|
+        context "when crv=#{crv}" do
+          let(:openssl_curve) { JWT::JWK::EC.to_openssl_curve(crv) }
+          let(:ec_key) { OpenSSL::PKey::EC.generate(openssl_curve) }
+          let(:keypair) { ec_key }
+          let(:include_private) { true }
+          let(:size) { JWT::Base64.url_decode(exported_key[:x]).bytesize }
+
+          {
+            'the value belongs to another key' => ->(_order) { OpenSSL::PKey::EC.generate(openssl_curve).private_key },
+            'the value is zero' => ->(_order) { OpenSSL::BN.new(0) },
+            'the value is the group order' => ->(order) { order },
+            'the value is longer than the group order' => ->(order) { order << 8 },
+            'the value is the private key plus the group order' => ->(order) { ec_key.private_key + order }
+          }.each do |description, private_value|
+            context "when #{description}" do
+              let(:params) do
+                d = instance_exec(ec_key.group.order, &private_value)
+                exported_key.merge(d: JWT::Base64.url_encode(d.to_s(2).rjust(size, "\0")))
+              end
+
+              it 'raises a JWT::JWKError when the key is used' do
+                jwk = subject
+                %i[signing_key verify_key private? export].each do |method_name|
+                  expect { jwk.public_send(method_name) }.to raise_error(JWT::JWKError, "Invalid EC private key for curve #{crv}")
+                end
+              end
+            end
           end
         end
       end

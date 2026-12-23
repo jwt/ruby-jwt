@@ -19,7 +19,7 @@ RSpec.configure do |config|
 
   config.before(:example) do
     JWT.configuration.reset!
-    JWT.configuration.deprecation_warnings = :warn
+    JWT.configuration.deprecation_warnings = :silent
   end
 
   config.run_all_when_everything_filtered = true

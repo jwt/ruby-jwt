@@ -29,6 +29,7 @@ module JWT
         curve_definition = curve_by_name(verification_key.group.curve_name)
         key_algorithm = curve_definition[:algorithm]
         raise IncorrectAlgorithm, "payload algorithm is #{alg} but #{key_algorithm} verification key was provided" if alg != key_algorithm
+        return false unless signature.bytesize == 2 * coordinate_size(verification_key)
 
         verification_key.dsa_verify_asn1(OpenSSL::Digest.new(digest).digest(data), raw_to_asn1(signature, verification_key))
       rescue OpenSSL::PKey::PKeyError
@@ -100,8 +101,13 @@ module JWT
         NAMED_CURVES.fetch(curve_name) { raise_sign_error!("The ECDSA curve '#{curve_name}' is not supported") }[:algorithm]
       end
 
+      # RFC 7518 section 3.4: the signature is R and S, each this many octets.
+      def coordinate_size(key)
+        (key.group.degree + 7) / 8
+      end
+
       def raw_to_asn1(signature, private_key)
-        byte_size = (private_key.group.degree + 7) / 8
+        byte_size = coordinate_size(private_key)
         sig_bytes = signature[0..(byte_size - 1)]
         sig_char = signature[byte_size..-1] || ''
         OpenSSL::ASN1::Sequence.new([sig_bytes, sig_char].map { |int| OpenSSL::ASN1::Integer.new(OpenSSL::BN.new(int, 2)) }).to_der

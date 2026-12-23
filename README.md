@@ -41,11 +41,13 @@ require 'jwt'
 
 ## Algorithms and Usage
 
-The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA and RSASSA-PSS algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.
+The jwt gem natively supports the NONE, HMAC, RSASSA, ECDSA, RSASSA-PSS, and ML-DSA algorithms via the openssl library. The gem can be extended with additional or alternative implementations of the algorithms via extensions.
 
 Additionally the EdDSA algorithm is supported via the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
 
 For safe cryptographic signing, you need to specify the algorithm in the options hash whenever you call `JWT.decode` to ensure that an attacker [cannot bypass the algorithm verification step](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/). **It is strongly recommended that you hard code the algorithm, as you may leave yourself vulnerable by dynamically picking the algorithm**
+
+The keys of the `JWT.decode` options hash are expected to be Symbols, as in the examples below. String keys, for example from options loaded from YAML or JSON, are converted to Symbols. If the same option is given both ways, the Symbol key is used. Only the top-level keys are converted.
 
 See [JSON Web Algorithms (JWA) 3.1. "alg" (Algorithm) Header Parameter Values for JWS](https://tools.ietf.org/html/rfc7518#section-3.1)
 
@@ -71,12 +73,14 @@ decoded_token = JWT.decode(token, nil, true, { algorithm: 'none' })
 - HS384 - HMAC using SHA-384 hash algorithm
 - HS512 - HMAC using SHA-512 hash algorithm
 
+The secret has to be at least as long as the hash output: 32 bytes for HS256, 48 for HS384 and 64 for HS512 (RFC 7518). Shorter secrets still work but print a [deprecation warning](#deprecation-warnings).
+
 ```ruby
 payload     = { data: 'test' }
-hmac_secret = 'my$ecretK3y'
+hmac_secret = 'my$ecretK3y-at-least-32-bytes-long'
 
 token = JWT.encode(payload, hmac_secret, 'HS256')
-# => "eyJhbGciOiJIUzI1NiJ9.eyJkYXRhIjoidGVzdCJ9.pNIWIL34Jo13LViZAJACzK6Yf0qnvT_BuwOxiMCPE-Y"
+# => "eyJhbGciOiJIUzI1NiJ9.eyJkYXRhIjoidGVzdCJ9.t_QSIvho3MV7jEdxxBKo--dTT3-7Uu1tMnc_W1ukwB0"
 
 decoded_token = JWT.decode(token, hmac_secret, true, { algorithm: 'HS256' })
 # => [
@@ -106,6 +110,21 @@ decoded_token = JWT.decode(token, rsa_public, true, { algorithm: 'RS256' })
 #    ]
 ```
 
+Signing requires a key of at least 2048 bits, and verifying with a shorter key prints a deprecation warning. To use a shorter key, for example a 2047-bit key issued by a third party, lower the minimum. The setting also applies to RSASSA-PSS.
+
+```ruby
+JWT.configuration.rsa_min_key_bits = 2047
+
+rsa_private = OpenSSL::PKey::RSA.generate(2047)
+
+token = JWT::Token.new(payload: { data: 'test' })
+token.sign!(algorithm: 'RS256', key: rsa_private)
+
+encoded_token = JWT::EncodedToken.new(token.jwt)
+encoded_token.verify!(signature: { algorithm: 'RS256', key: rsa_private.public_key })
+encoded_token.payload # => {"data"=>"test"}
+```
+
 ### **ECDSA**
 
 - ES256 - ECDSA using P-256 and SHA-256
@@ -125,6 +144,29 @@ decoded_token = JWT.decode(token, ecdsa_public, true, { algorithm: 'ES256' })
 # => [
 #      {"data"=>"test"}, # payload
 #      {"alg"=>"ES256"} # header
+#    ]
+```
+
+### **ML-DSA**
+
+- ML-DSA-44 - ML-DSA with the ML-DSA-44 parameter set
+- ML-DSA-65 - ML-DSA with the ML-DSA-65 parameter set
+- ML-DSA-87 - ML-DSA with the ML-DSA-87 parameter set
+
+These are the post-quantum signature algorithms from FIPS 204, used as described in [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html). They require OpenSSL 3.5 or later, and version 3.0 or later of the openssl gem.
+
+```ruby
+payload        = { data: 'test' }
+ml_dsa_private = OpenSSL::PKey.generate_key('ML-DSA-87')
+ml_dsa_public  = OpenSSL::PKey.read(ml_dsa_private.public_to_der)
+
+token = JWT.encode(payload, ml_dsa_private, 'ML-DSA-87')
+# => "eyJhbGciOiJNTC1EU0EtODcifQ.eyJkYXRhIjoidGVzdCJ9.teKOhluMzdYGGTvuFzDQTBUeXpztqlKl3gTjzwGOqL..."
+
+decoded_token = JWT.decode(token, ml_dsa_public, true, { algorithm: 'ML-DSA-87' })
+# => [
+#      {"data"=>"test"}, # payload
+#      {"alg"=>"ML-DSA-87"} # header
 #    ]
 ```
 
@@ -192,6 +234,8 @@ decoded_token = JWT.decode(token, hmac_secret, true, { algorithm: CustomHS512Alg
 #    ]
 ```
 
+A JWK signs and verifies with the algorithm registered under its `alg`, or for EC and OKP keys without `alg`, the one for its curve. A custom algorithm given with a JWK only selects the JWKs whose `alg` has the same name. Its `sign` and `verify` methods are only called if it is registered under that name with `JWT::JWA.register_algorithm`. To use an unregistered implementation, pass the key itself, for example `jwk.signing_key` or `jwk.verify_key`.
+
 ### Add custom header fields
 
 The ruby-jwt gem supports custom [header fields](https://tools.ietf.org/html/rfc7519#section-5).
@@ -219,13 +263,13 @@ The `JWT::Token` and `JWT::EncodedToken` classes can be used to manage your JWTs
 ```ruby
 payload     = { exp: Time.now.to_i + 60, jti: '1234', sub: 'my-subject' }
 header      = { kid: 'hmac' }
-hmac_secret = 'my$ecretK3y'
+hmac_secret = 'my$ecretK3y-at-least-32-bytes-long'
 
 token = JWT::Token.new(payload: payload, header: header)
 token.sign!(algorithm: 'HS256', key: hmac_secret)
 
 token.jwt
-# => "eyJraWQiOiJobWFjIiwiYWxnIjoiSFMyNTYifQ.eyJleHAiOjE3OTU4MDQzMDAsImp0aSI6IjEyMzQiLCJzdWIiOiJteS1zdWJqZWN0In0.8viuwmMsA2UUe4ksmgg9F8rMzud9M3LOHsIKoavN5e8"
+# => "eyJraWQiOiJobWFjIiwiYWxnIjoiSFMyNTYifQ.eyJleHAiOjE3OTU4MDQzMDAsImp0aSI6IjEyMzQiLCJzdWIiOiJteS1zdWJqZWN0In0.qn_cOo18Vt6n5hrlrfhj4zAoiZqUw4LaCk1xxMunRY0"
 ```
 
 ### Verifying and decoding a token
@@ -326,6 +370,68 @@ encoded_token = JWT::EncodedToken.new(token.jwt)
 encoded_token.encoded_payload = 'eyJkYXRhIjoidGVzdCJ9'
 encoded_token.verify!(signature: { algorithm: 'HS256', key: hmac_secret })
 encoded_token.payload # => {"data"=>"test"}
+```
+
+### Strict base64url
+
+[RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-2) writes the parts of a token in base64url without padding. By default ruby-jwt also accepts `=` padding and the standard Base64 characters `+` and `/`, because some issuers, such as AWS Application Load Balancer, pad their tokens. To accept only unpadded base64url, create the `JWT::EncodedToken` with `strict_base64url: true`:
+
+```ruby
+token = JWT::Token.new(payload: { data: 'test' })
+token.sign!(algorithm: 'HS256', key: hmac_secret)
+padded_jwt = "#{token.jwt}="
+
+JWT::EncodedToken.new(padded_jwt).verify_signature!(algorithm: 'HS256', key: hmac_secret) # accepted
+JWT::EncodedToken.new(padded_jwt, strict_base64url: true).verify_signature!(algorithm: 'HS256', key: hmac_secret) # raises JWT::Base64DecodeError
+```
+
+This applies to the header and the payload, and to the signature when it is verified. JWK values and `x5c` certificates are decoded as before.
+
+It doesn't make the token string unique, because an ECDSA signature can be written in a second valid form. To block or revoke tokens, use the `jti` claim instead of the token string.
+
+## Nested JWT
+
+A Nested JWT is a JWT that is used as the payload of another JWT, as defined in RFC 7519 Section 5.2. This API supports signed JWS layers.
+
+### Creating a Nested JWT
+
+```ruby
+# Create the inner JWT
+inner_payload = { user_id: 123, role: 'admin' }
+inner_key = 'inner_secret'
+inner_jwt = JWT.encode(inner_payload, inner_key, 'HS256')
+
+# Wrap it in an outer JWT with a different key/algorithm
+outer_key = OpenSSL::PKey::RSA.generate(2048)
+nested = JWT::NestedToken.new(inner_jwt)
+nested.sign!(algorithm: 'RS256', key: outer_key)
+nested_jwt = nested.jwt
+```
+
+### Decoding a Nested JWT
+
+```ruby
+# Decode and verify all nesting levels
+tokens = JWT::EncodedNestedToken.new(nested_jwt).verify!(
+  keys: [
+    { algorithm: 'RS256', key: outer_key.public_key },
+    { algorithm: 'HS256', key: inner_key }
+  ]
+)
+
+inner_payload = tokens.last.payload
+# => { 'user_id' => 123, 'role' => 'admin' }
+```
+
+### Checking for Nested JWTs
+
+`inner_token` and `unwrap_all` return tokens for inspection. Use `verify!` to authenticate each layer and check the innermost claims. The default maximum depth is 10 layers, including the innermost JWT. Pass `max_depth:` to change this limit.
+
+```ruby
+token = JWT::EncodedNestedToken.new(nested_jwt)
+token.nested?     # => true
+token.inner_token # => JWT::EncodedToken of the inner JWT
+token.unwrap_all  # => [outer_token, inner_token]
 ```
 
 ## Duplicate JSON keys
@@ -629,6 +735,33 @@ You can specify claims that must be present for decoding to be successful. `JWT:
 JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS256' })
 ```
 
+### Critical header parameters
+
+The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
+
+```ruby
+encoded_token = JWT::EncodedToken.new(token)
+encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
+
+# Rejects every extension except b64
+encoded_token.verify_claims!({ known_crit: [] }, :exp)
+
+# Also accepts the extensions your application understands
+encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)
+```
+
+Claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
+
+`JWT.decode` takes the same `known_crit` option and checks it before the payload claims:
+
+```ruby
+JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+```
+
+In `JWT.decode`, leaving out `known_crit` or setting it to `nil` turns the check off. In `verify_claims!`, `known_crit: nil` is the same as `known_crit: []`.
+
+`JWT::EncodedNestedToken#verify!` checks `known_crit` on every layer, not only on the innermost token.
+
 ### X.509 certificates in x5c header
 
 A JWT signature can be verified using certificate(s) given in the `x5c` header. Before doing that, the trustworthiness of these certificate(s) must be established. This is done in accordance with RFC 5280 which (among other things) verifies the certificate(s) are issued by a trusted root certificate, the timestamps are valid, and none of the certificate(s) are revoked (i.e. being present in the root certificate's Certificate Revocation List).
@@ -652,7 +785,7 @@ end
 
 ## JSON Web Key (JWK)
 
-JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC and HMAC keys. OKP keys (Ed25519) are supported by the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
+JWK is a JSON structure representing a cryptographic key. This gem supports RSA, EC, HMAC and AKP (ML-DSA) keys. OKP keys (Ed25519) are supported by the [jwt-eddsa gem](https://rubygems.org/gems/jwt-eddsa).
 
 To encode a JWT using your JWK:
 
@@ -745,6 +878,23 @@ jwks = JWT::JWK::Set.new(jwks_hash)
 jwks_hash = jwks.export
 ```
 
+### AKP (ML-DSA) keys
+
+[RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html) uses the `AKP` key type for ML-DSA keys. The `alg` is part of the key, `pub` is the raw public key and `priv` is the 32 byte seed that the private key is generated from.
+
+```ruby
+jwk = JWT::JWK.new(OpenSSL::PKey.generate_key('ML-DSA-87'))
+
+jwk.export
+# => { kty: "AKP", alg: "ML-DSA-87", pub: "...", kid: "..." }
+jwk.export(include_private: true)
+# => { kty: "AKP", alg: "ML-DSA-87", pub: "...", priv: "...", kid: "..." }
+
+token = JWT.encode(payload, jwk, jwk[:alg], { kid: jwk[:kid] })
+```
+
+A private key that OpenSSL doesn't have the seed for (for example, one read from a PEM file that only has the expanded key) can still sign, but `export(include_private: true)` raises a `JWT::JWKError` for it.
+
 ### Key ID (kid) and JWKs
 
 The key id (kid) generation in the gem is a custom algorithm and not based on any standards.
@@ -761,6 +911,15 @@ jwk = JWT::JWK.new(OpenSSL::PKey::RSA.generate(2048), nil, kid_generator: JWT::J
 jwk_hash = jwk.export
 
 thumbprint_as_the_kid = jwk_hash[:kid]
+```
+
+## Deprecation warnings
+
+Keys and tokens that the next major version will reject still work, but print a deprecation warning. Examples are an HMAC secret shorter than the hash output, and an `alg` header in another case. [UPGRADING.md](UPGRADING.md) lists them all. By default each warning is printed once:
+
+```ruby
+JWT.configuration.deprecation_warnings = :warn   # print every time
+JWT.configuration.deprecation_warnings = :silent # never print
 ```
 
 ## Development and testing

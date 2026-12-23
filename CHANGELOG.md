@@ -1,5 +1,50 @@
 # Changelog
 
+## [3.5.0](https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0) (2026-12-19)
+
+
+### Features
+
+* Accept String keys for all JWT.decode options ([#833](https://github.com/jwt/ruby-jwt/issues/833)) ([f2a4991](https://github.com/jwt/ruby-jwt/commit/f2a49917fde3f09770fae68e6b1625746e1dbd1a))
+* Add the ML-DSA algorithms and the AKP key type (RFC 9964) ([#832](https://github.com/jwt/ruby-jwt/issues/832)) ([c1ac387](https://github.com/jwt/ruby-jwt/commit/c1ac387f6d4898cbd3456b1a4208950ba4812333))
+
+
+### Fixes and enhancements
+
+* Bound x5c chain length and enforce leaf certificate keyUsage ([#849](https://github.com/jwt/ruby-jwt/issues/849)) ([86fa9b9](https://github.com/jwt/ruby-jwt/commit/86fa9b9570dba6595e8a2e43f0795b137866e279))
+* Compare key material in addition to kid in JWK equality ([#847](https://github.com/jwt/ruby-jwt/issues/847)) ([cba1d94](https://github.com/jwt/ruby-jwt/commit/cba1d94c17ca62928219dbf889be4bba6c428c5b))
+* Enforce empty signature and matching alg header for the none algorithm ([#844](https://github.com/jwt/ruby-jwt/issues/844)) ([ccfc156](https://github.com/jwt/ruby-jwt/commit/ccfc156be9bde607e8992d760bba3d2aacd44d51))
+* Export EC JWK private keys with the full length of the curve order ([#841](https://github.com/jwt/ruby-jwt/issues/841)) ([bea3daf](https://github.com/jwt/ruby-jwt/commit/bea3daffb762bb377c90b89e0ce37a847ef53258))
+* Fail the iss, aud and sub checks when the expected value is nil ([#846](https://github.com/jwt/ruby-jwt/issues/846)) ([187d8be](https://github.com/jwt/ruby-jwt/commit/187d8be00fde077d9ec9e795e222251891d23b0e))
+* Raise JWT::Base64DecodeError for a token that isn't valid UTF-8 ([#836](https://github.com/jwt/ruby-jwt/issues/836)) ([683b3ee](https://github.com/jwt/ruby-jwt/commit/683b3eeb37d8f31bc523bf1a1ee905d28dc0f7c3))
+* Raise JWT::JWKError for an invalid EC JWK private key ([#843](https://github.com/jwt/ruby-jwt/issues/843)) ([cb1c18b](https://github.com/jwt/ruby-jwt/commit/cb1c18bd4bb8bc0616b3f4d2a85b17bd03d0c9eb))
+* Reject explicit algorithm: nil instead of falling back to HS256 ([#850](https://github.com/jwt/ruby-jwt/issues/850)) ([7c92a20](https://github.com/jwt/ruby-jwt/commit/7c92a209920469cd856c78bf0edde12660c3bf14))
+* Reject non-finite values in IssuedAt and Numeric claims ([#851](https://github.com/jwt/ruby-jwt/issues/851)) ([d24a1a0](https://github.com/jwt/ruby-jwt/commit/d24a1a05292d75306fec4903e36bfe64573675b2))
+* Return a public-only key from JWT::JWK::EC#public_key and #verify_key ([#845](https://github.com/jwt/ruby-jwt/issues/845)) ([f562a16](https://github.com/jwt/ruby-jwt/commit/f562a16f07e1ddfcd5abc5616127c17a25964018))
+* Sign the final header in Token#sign! ([#837](https://github.com/jwt/ruby-jwt/issues/837)) ([6e79bce](https://github.com/jwt/ruby-jwt/commit/6e79bcebc8e106d182893114ecc32fd4e256365e))
+* Strip oth from RSA JWK public exports and fix CRT validation ([#852](https://github.com/jwt/ruby-jwt/issues/852)) ([6658169](https://github.com/jwt/ruby-jwt/commit/665816925f175ef47c1ba3cfde67b928d9d1db0b))
+* Warn when enforce_hmac_key_length is passed to JWT.decode ([#848](https://github.com/jwt/ruby-jwt/issues/848)) ([2a1d362](https://github.com/jwt/ruby-jwt/commit/2a1d362009d115d6eb5aed02214fac0cbe1d33d7))
+
+## [3.4.0](https://github.com/jwt/ruby-jwt/compare/v3.3.2...v3.4.0) (2026-12-05)
+
+
+### Features
+
+* Add an opt-in known_crit check for critical headers ([#824](https://github.com/jwt/ruby-jwt/issues/824)) ([2ac099c](https://github.com/jwt/ruby-jwt/commit/2ac099ce7edabdac08a408fe60febfcb34f138bc))
+* Add an opt-in strict_base64url option to JWT::EncodedToken ([#825](https://github.com/jwt/ruby-jwt/issues/825)) ([ad9897c](https://github.com/jwt/ruby-jwt/commit/ad9897cb767237a8c412dd145313c0321f6b8e2e))
+* Add support for signing and verifying nested JWTs ([#712](https://github.com/jwt/ruby-jwt/issues/712)) ([b9ce04f](https://github.com/jwt/ruby-jwt/commit/b9ce04f26913a5fac5fe4cf7ab266fa5c643a19a))
+* Warn about alg headers that only match when the case is ignored ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+* Warn about HMAC secrets shorter than RFC 7518 requires and RSA keys under 2048 bits ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+* Warn about PSS signatures whose salt is not as long as the hash ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+
+
+### Fixes and enhancements
+
+* Accept a JWK as the verification key in JWT.decode ([#818](https://github.com/jwt/ruby-jwt/issues/818)) ([2651e5f](https://github.com/jwt/ruby-jwt/commit/2651e5f9ba39c6d84c8363fb281e4f803d465f66))
+* Reject ECDSA and RSA signatures of the wrong length ([#831](https://github.com/jwt/ruby-jwt/issues/831)) ([b64ae98](https://github.com/jwt/ruby-jwt/commit/b64ae98ac7f583d24fb679407552524c13cbdfb1))
+* Treat a cty header that isn't valid UTF-8 as not nested ([#829](https://github.com/jwt/ruby-jwt/issues/829)) ([9f2ec8f](https://github.com/jwt/ruby-jwt/commit/9f2ec8f499a0a0b92ada66baf36cc88e447877b5))
+* Use the hash length as the minimum key length for custom HMAC algorithms ([12ca1b5](https://github.com/jwt/ruby-jwt/commit/12ca1b50d26c5288d52a9a0ffd2059b07936ed96))
+
 ## [3.3.2](https://github.com/jwt/ruby-jwt/compare/v3.3.1...v3.3.2) (2026-11-28)
 
 

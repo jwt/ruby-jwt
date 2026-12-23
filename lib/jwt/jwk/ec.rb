@@ -40,13 +40,11 @@ module JWT
         ec_key
       end
 
-      def verify_key
-        ec_key
+      def public_key
+        private? ? ::JWT::JWA::Ecdsa.create_public_key_from_point(ec_key.public_key) : ec_key
       end
 
-      def public_key
-        ec_key
-      end
+      alias verify_key public_key
 
       def members
         EC_PUBLIC_KEY_ELEMENTS.each_with_object({}) { |i, h| h[i] = self[i] }
@@ -133,7 +131,9 @@ module JWT
 
       def parse_ec_key(key)
         crv, x_octets, y_octets = keypair_components(key)
+        # RFC 7518 section 6.2.2.1: d has the full length of the curve order, with the leading zeros
         octets = key.private_key&.to_bn&.to_s(BINARY)
+        octets = octets.rjust(x_octets.bytesize, ZERO_BYTE) if octets
         {
           kty: KTY,
           crv: crv,
@@ -180,7 +180,7 @@ module JWT
 
           sequence = OpenSSL::ASN1::Sequence([
                                                OpenSSL::ASN1::Integer(1),
-                                               OpenSSL::ASN1::OctetString(OpenSSL::BN.new(decode_octets(jwk_d), 2).to_s(2)),
+                                               OpenSSL::ASN1::OctetString(decode_private_value(point, jwk_crv, jwk_d).to_s(2)),
                                                OpenSSL::ASN1::ObjectId(point.group.curve_name, 0, :EXPLICIT),
                                                OpenSSL::ASN1::BitString(point.to_octet_string(:uncompressed), 1, :EXPLICIT)
                                              ])
@@ -191,12 +191,24 @@ module JWT
           point = create_point(jwk_crv, jwk_x, jwk_y)
 
           ::JWT::JWA::Ecdsa.create_public_key_from_point(point).tap do |key|
-            key.private_key = OpenSSL::BN.new(decode_octets(jwk_d), 2) if jwk_d
+            key.private_key = decode_private_value(point, jwk_crv, jwk_d) if jwk_d
           end
         end
       end
 
+      # OpenSSL does not check that the private value is in 1..order-1 and belongs to the public point
+      # when a key is loaded, and some versions fail on a value longer than the order.
+      def decode_private_value(point, jwk_crv, jwk_d)
+        private_value = OpenSSL::BN.new(decode_octets(jwk_d), BINARY)
+        group = point.group
+        return private_value if !private_value.zero? && private_value < group.order && group.generator.mul(private_value) == point
+
+        raise JWT::JWKError, "Invalid EC private key for curve #{jwk_crv}"
+      end
+
       def decode_octets(base64_encoded_coordinate)
+        raise JWT::JWKError, 'EC JWK key parameters must be base64url-encoded strings' unless base64_encoded_coordinate.is_a?(String)
+
         bytes = ::JWT::Base64.url_decode(base64_encoded_coordinate)
         # Some base64 encoders on some platform omit a single 0-byte at
         # the start of either Y or X coordinate of the elliptic curve point.

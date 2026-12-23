@@ -42,6 +42,79 @@ RSpec.describe JWT do
             expect(header['alg']).to eq('none')
             expect(jwt_payload).to eq(payload)
           end
+
+          it 'decodes a two-segment none token' do
+            two_segment_token = encoded_token.delete_suffix('.')
+            jwt_payload, header = JWT.decode(two_segment_token, nil, true, { algorithms: 'none' })
+
+            expect(header['alg']).to eq('none')
+            expect(jwt_payload).to eq(payload)
+          end
+
+          it 'rejects a none token with a non-empty signature' do
+            tampered_token = "#{encoded_token}#{JWT::Base64.url_encode('forged')}"
+
+            expect do
+              JWT.decode(tampered_token, nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
+
+          it 'rejects a none token with a non-empty signature even when a key is given' do
+            tampered_token = "#{encoded_token}#{JWT::Base64.url_encode('forged')}"
+
+            expect do
+              JWT.decode(tampered_token, 'key', true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
+
+          it 'rejects a none token with an invalid base64 signature' do
+            tampered_token = "#{encoded_token}==="
+
+            expect do
+              JWT.decode(tampered_token, nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+          end
+
+          it 'decodes a none token with a JWK, array, or false key' do
+            jwk = JWT::JWK.new(rsa_public, alg: 'RS256')
+
+            [jwk, [jwk], [], false].each do |key|
+              jwt_payload, header = JWT.decode(encoded_token, key, true, { algorithms: 'none' })
+              expect(header['alg']).to eq('none')
+              expect(jwt_payload).to eq(payload)
+            end
+          end
+
+          it 'rejects an uppercase NONE token with no key' do
+            header_segment = JWT::Base64.url_encode('{"alg":"NONE"}')
+            payload_segment = encoded_token.split('.')[1]
+
+            expect do
+              JWT.decode("#{header_segment}.#{payload_segment}.", nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::SignatureError, 'No verification key available')
+
+            expect do
+              JWT.decode("#{header_segment}.#{payload_segment}", nil, true, { algorithms: 'none' })
+            end.to raise_error(JWT::MalformedTokenError, 'Not enough or too many segments')
+          end
+
+          it 'decodes an uppercase NONE token with a key and deprecation warning and rejects one with a non-empty signature' do
+            JWT.configuration.deprecation_warnings = :warn
+            header_segment = JWT::Base64.url_encode('{"alg":"NONE"}')
+            payload_segment = encoded_token.split('.')[1]
+            uppercase_token = "#{header_segment}.#{payload_segment}."
+
+            expect do
+              jwt_payload, header = JWT.decode(uppercase_token, 'key', true, { algorithms: 'none' })
+              expect(header['alg']).to eq('NONE')
+              expect(jwt_payload).to eq(payload)
+            end.to output(/\[DEPRECATION WARNING\] The alg header NONE only matches none when the case is ignored/).to_stderr
+
+            tampered_uppercase = "#{uppercase_token}#{JWT::Base64.url_encode('forged')}"
+            expect do
+              JWT.decode(tampered_uppercase, 'key', true, { algorithms: 'none' })
+            end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+          end
         end
 
         context 'when the claims are invalid' do
@@ -300,6 +373,80 @@ RSpec.describe JWT do
       end
     end
 
+    context 'when a JWK is given as the key' do
+      let(:payload) { { 'data' => 'data' } }
+      let(:jwk) { JWT::JWK.new(test_pkey('rsa-2048-private.pem'), alg: 'RS256') }
+      let(:token) { JWT.encode(payload, jwk.signing_key, 'RS256') }
+
+      it 'verifies the signature with the JWK' do
+        expect(JWT.decode(token, jwk, true, { algorithm: 'RS256' })).to eq([payload, { 'alg' => 'RS256' }])
+      end
+
+      it 'verifies the signature with the JWK when several algorithms are allowed' do
+        expect(JWT.decode(token, jwk, true, { algorithms: %w[RS256 RS512] }).first).to eq(payload)
+      end
+
+      it 'verifies the signature with a JWK returned by the key finder' do
+        expect(JWT.decode(token, nil, true, { algorithm: 'RS256' }) { jwk }.first).to eq(payload)
+      end
+
+      it 'verifies the signature with an EC JWK without an alg' do
+        ec_jwk = JWT::JWK.new(test_pkey('ec256-private.pem'))
+        es256_token = JWT.encode(payload, ec_jwk.signing_key, 'ES256')
+
+        expect(JWT.decode(es256_token, ec_jwk, true, { algorithm: 'ES256' }).first).to eq(payload)
+      end
+
+      it 'names the algorithms when the JWK is for another algorithm' do
+        rs512_jwk = JWT::JWK.new(test_pkey('rsa-2048-private.pem'), alg: 'RS512')
+
+        expect do
+          JWT.decode(token, rs512_jwk, true, { algorithm: 'RS256' })
+        end.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS256')
+      end
+
+      it 'rejects a token whose alg header is not the algorithm of the JWK' do
+        rs512_jwk = JWT::JWK.new(test_pkey('rsa-2048-private.pem'), alg: 'RS512')
+        forged_token = JWT::Token.new(payload: payload, header: { 'alg' => 'RS256' })
+                                 .tap { |t| t.sign!(algorithm: 'RS512', key: rs512_jwk.signing_key) }
+                                 .jwt
+
+        expect do
+          JWT.decode(forged_token, rs512_jwk, true, { algorithms: %w[RS256 RS512] })
+        end.to raise_error(JWT::VerificationKeyError, 'Provided JWKs do not support one of the specified algorithms: RS256')
+      end
+
+      context 'when the keys include JWKs for other algorithms' do
+        let(:es256_jwk) { JWT::JWK.new(test_pkey('ec256-private.pem'), alg: 'ES256') }
+        let(:es256_token) { JWT.encode(payload, es256_jwk.signing_key, 'ES256') }
+
+        it 'verifies the signature with the JWK for the algorithm of the token' do
+          keys = [jwk, es256_jwk]
+
+          expect(JWT.decode(token, keys, true, { algorithms: %w[RS256 ES256] }).first).to eq(payload)
+          expect(JWT.decode(es256_token, keys, true, { algorithms: %w[RS256 ES256] }).first).to eq(payload)
+        end
+
+        it 'verifies the signature with JWKs returned by the key finder' do
+          expect(JWT.decode(es256_token, nil, true, { algorithms: %w[RS256 ES256] }) { [jwk, es256_jwk] }.first).to eq(payload)
+        end
+
+        it 'verifies the signature with a plain key given next to the JWK' do
+          expect(JWT.decode(token, [es256_jwk, test_pkey('rsa-2048-public.pem')], true, { algorithm: 'RS256' }).first).to eq(payload)
+        end
+
+        it 'does not verify the signature with a JWK for an algorithm that is not allowed' do
+          es256_signed_token = JWT::Token.new(payload: payload, header: { 'alg' => 'RS256' })
+                                         .tap { |t| t.sign!(algorithm: 'ES256', key: es256_jwk.signing_key) }
+                                         .jwt
+
+          expect do
+            JWT.decode(es256_signed_token, [es256_jwk, jwk], true, { algorithm: 'RS256' })
+          end.to raise_error(JWT::VerificationError, 'Signature verification failed')
+        end
+      end
+    end
+
     context 'when a public key in PEM is one of the keys and HMAC is allowed' do
       let(:rsa_key) { test_pkey('rsa-2048-private.pem') }
       let(:public_pem) { rsa_key.public_key.to_pem }
@@ -545,10 +692,49 @@ RSpec.describe JWT do
       end
 
       context 'when verify_iss is set to true and no issues given' do
-        it 'does not raise' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload.merge(iss: iss), long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
           expect do
-            JWT.decode(token, secret, true, verify_iss: true, algorithm: 'HS256')
-          end.not_to raise_error
+            JWT.decode(token, long_secret, true, verify_iss: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_iss is enabled without the iss option, so the iss claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_iss is set to true and iss is nil or false' do
+        it 'raises JWT::InvalidIssuerError when iss is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_iss: true, iss: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'raises JWT::InvalidIssuerError when iss is passed as a string key with nil' do
+          expect do
+            JWT.decode(token, secret, true, 'verify_iss' => true, 'iss' => nil, 'algorithm' => 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'raises JWT::InvalidIssuerError when iss is false even if the payload has iss: false' do
+          false_iss_token = JWT.encode(payload.merge(iss: false), secret)
+
+          expect do
+            JWT.decode(false_iss_token, secret, true, verify_iss: true, iss: false, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidIssuerError)
+        end
+
+        it 'prints no deprecation warning when iss is explicitly nil' do
+          JWT.configuration.deprecation_warnings = :warn
+          long_secret = 'a' * 32
+          long_token = JWT.encode(payload.merge(iss: iss), long_secret)
+
+          expect do
+            expect do
+              JWT.decode(long_token, long_secret, true, verify_iss: true, iss: nil, algorithm: 'HS256')
+            end.to raise_error(JWT::InvalidIssuerError)
+          end.not_to output.to_stderr
         end
       end
     end
@@ -557,10 +743,66 @@ RSpec.describe JWT do
       let(:token) { JWT.encode(payload, secret) }
 
       context 'when verify_aud is set to true and no audience given' do
-        it 'does not raise' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload, long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
           expect do
-            JWT.decode(token, secret, true, verify_aud: true, algorithm: 'HS256')
-          end.not_to raise_error
+            JWT.decode(token, long_secret, true, verify_aud: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_aud is enabled without the aud option, so the aud claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_aud is set to true and aud is nil or false' do
+        it 'raises JWT::InvalidAudError when aud is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_aud: true, aud: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidAudError)
+        end
+
+        it 'raises JWT::InvalidAudError when aud is false even if the payload has aud: false' do
+          false_aud_token = JWT.encode(payload.merge(aud: false), secret)
+
+          expect do
+            JWT.decode(false_aud_token, secret, true, verify_aud: true, aud: false, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidAudError)
+        end
+      end
+    end
+
+    context 'subject claim' do
+      let(:token) { JWT.encode(payload.merge(sub: 'alice'), secret) }
+
+      context 'when verify_sub is set to true and no subject given' do
+        let(:long_secret) { 'a' * 32 }
+        let(:token) { JWT.encode(payload.merge(sub: 'alice'), long_secret) }
+
+        it 'does not raise and prints a deprecation warning' do
+          JWT.configuration.deprecation_warnings = :warn
+
+          expect do
+            JWT.decode(token, long_secret, true, verify_sub: true, algorithm: 'HS256')
+          end.to output(/\[DEPRECATION WARNING\] verify_sub is enabled without the sub option, so the sub claim is not checked/).to_stderr
+        end
+      end
+
+      context 'when verify_sub is set to true and sub is nil or false' do
+        it 'raises JWT::InvalidSubError when sub is nil' do
+          expect do
+            JWT.decode(token, secret, true, verify_sub: true, sub: nil, algorithm: 'HS256')
+          end.to raise_error(JWT::InvalidSubError)
+        end
+
+        it 'raises JWT::InvalidSubError when sub is false even if the payload has sub: "false" or false' do
+          ['false', false].each do |claim_value|
+            false_sub_token = JWT.encode(payload.merge(sub: claim_value), secret)
+
+            expect do
+              JWT.decode(false_sub_token, secret, true, verify_sub: true, sub: false, algorithm: 'HS256')
+            end.to raise_error(JWT::InvalidSubError)
+          end
         end
       end
     end
@@ -662,6 +904,78 @@ RSpec.describe JWT do
         end
       end
     end
+    context 'when the options use String keys' do
+      let(:token) { JWT.encode({ iss: 'issuer', aud: 'audience', sub: 'subject', jti: 'used' }, secret, 'HS256') }
+
+      [
+        [{ 'verify_iss' => true, 'iss' => 'other' }, JWT::InvalidIssuerError],
+        [{ 'verify_aud' => true, 'aud' => 'other' }, JWT::InvalidAudError],
+        [{ 'verify_sub' => true, 'sub' => 'other' }, JWT::InvalidSubError],
+        [{ 'verify_jti' => ->(jti) { jti != 'used' } }, JWT::InvalidJtiError],
+        [{ 'required_claims' => ['exp'] }, JWT::MissingRequiredClaim]
+      ].each do |options, error|
+        it "raises #{error} when given #{options.keys.join(' and ')}" do
+          expect { JWT.decode(token, secret, true, { 'algorithm' => 'HS256' }.merge(options)) }.to raise_error(error)
+        end
+      end
+
+      it 'decodes the token when the claims match' do
+        options = {
+          'algorithm' => 'HS256',
+          'verify_iss' => true, 'iss' => 'issuer',
+          'verify_aud' => true, 'aud' => 'audience',
+          'verify_sub' => true, 'sub' => 'subject',
+          'verify_jti' => ->(jti) { jti == 'used' },
+          'required_claims' => ['jti']
+        }
+
+        expect(JWT.decode(token, secret, true, options).first).to eq('iss' => 'issuer', 'aud' => 'audience', 'sub' => 'subject', 'jti' => 'used')
+      end
+
+      it 'uses the Symbol key over the same key as a String' do
+        options = { 'algorithm' => 'HS256', 'verify_aud' => true, 'aud' => 'audience' }.merge(aud: 'other')
+
+        expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::InvalidAudError)
+      end
+
+      it 'overrides the configured defaults' do
+        expect { JWT.decode(token, secret, true, 'algorithms' => ['HS384']) }.to raise_error(JWT::IncorrectAlgorithm)
+      end
+
+      it 'raises when JWT::Decode is used directly' do
+        decode = JWT::Decode.new(token, secret, true, 'algorithm' => 'HS256', 'verify_iss' => true, 'iss' => 'other')
+
+        expect { decode.decode_segments }.to raise_error(JWT::InvalidIssuerError)
+      end
+
+      context 'when the token has expired' do
+        let(:token) { JWT.encode({ exp: Time.now.to_i - 10 }, secret, 'HS256') }
+
+        it 'raises JWT::ExpiredSignature by default' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256') }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'skips the expiration check when verify_expiration is false' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'verify_expiration' => false) }.not_to raise_error
+        end
+
+        it 'applies exp_leeway' do
+          expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'exp_leeway' => 60) }.not_to raise_error
+        end
+
+        it 'uses verify_expiration given as a Symbol over the same key as a String' do
+          options = { algorithm: 'HS256', verify_expiration: true }.merge('verify_expiration' => false)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
+        end
+
+        it 'uses leeway given as a Symbol over the same key as a String' do
+          options = { 'algorithm' => 'HS256', 'leeway' => 3600 }.merge(leeway: 0)
+
+          expect { JWT.decode(token, secret, true, options) }.to raise_error(JWT::ExpiredSignature)
+        end
+      end
+    end
   end
 
   context 'when nil is passed as the token' do
@@ -692,6 +1006,23 @@ RSpec.describe JWT do
   context 'a token with invalid Base64 segments' do
     it 'raises JWT::Base64DecodeError' do
       expect { JWT.decode('hello.there.world') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+    end
+  end
+
+  context 'a token with an invalid UTF-8 byte sequence' do
+    let(:valid_token) { JWT.encode({ 'pay' => 'load' }, 'secret', 'HS256') }
+
+    it 'raises JWT::Base64DecodeError for an invalid byte in the header' do
+      token = "\xFF#{valid_token}".dup.force_encoding(Encoding::UTF_8)
+
+      expect { JWT.decode(token, 'secret', true, algorithm: 'HS256') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+      expect { JWT.decode(token, nil, false) }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
+    end
+
+    it 'raises JWT::Base64DecodeError for an invalid byte in the signature' do
+      token = "#{valid_token}\xFF".dup.force_encoding(Encoding::UTF_8)
+
+      expect { JWT.decode(token, 'secret', true, algorithm: 'HS256') }.to raise_error(JWT::Base64DecodeError, 'Invalid base64 encoding')
     end
   end
 
@@ -752,6 +1083,93 @@ RSpec.describe JWT do
       expect do
         JWT.encode(payload, '', 'xyz')
       end.to raise_error(JWT::EncodeError)
+    end
+
+    context 'when deprecation warnings are printed' do
+      let(:hmac_secret) { 'a' * 32 }
+      let(:lowercase_alg_token) do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"hs256"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+      end
+
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      it 'decodes a token whose alg header is in another case and prints a deprecation warning' do
+        expect do
+          expect(JWT.decode(lowercase_alg_token, hmac_secret, true, algorithm: 'HS256')).to eq([payload, { 'alg' => 'hs256' }])
+        end.to output(/\[DEPRECATION WARNING\] The alg header hs256 only matches HS256 when the case is ignored/).to_stderr
+      end
+
+      it 'prints no warning when the signature does not verify' do
+        expect do
+          expect { JWT.decode(lowercase_alg_token, 'b' * 32, true, algorithm: 'HS256') }.to raise_error(JWT::VerificationError)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning when the alg header only matches with Unicode case folding' do
+        signing_input = "#{JWT::Base64.url_encode(JWT::JSON.generate('alg' => "h\u017F256"))}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: 'HS256', key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning when only the given algorithm is in another case' do
+        token = JWT.encode(payload, hmac_secret, 'HS256')
+
+        expect { JWT.decode(token, hmac_secret, true, algorithm: 'hs256') }.not_to output.to_stderr
+      end
+
+      it 'prints a deprecation warning when the key is a JWK' do
+        jwk = JWT::JWK.new(hmac_secret, alg: 'HS256')
+
+        expect do
+          expect(JWT::EncodedToken.new(lowercase_alg_token).valid_signature?(algorithm: 'HS256', key: jwk)).to be(true)
+        end.to output(/\[DEPRECATION WARNING\] The alg header hs256 only matches HS256 when the case is ignored/).to_stderr
+      end
+
+      it 'prints no warning when the alg header names another allowed algorithm' do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HS512"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: %w[HS256 HS512], key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning when a custom algorithm accepts another name for itself' do
+        aliased_hs256 = Module.new do
+          extend JWT::JWA::SigningAlgorithm
+
+          def self.alg
+            'HS256'
+          end
+
+          def self.valid_alg?(name)
+            %w[HS256 HMAC-SHA256].include?(name)
+          end
+
+          def self.verify(data:, signature:, verification_key:)
+            signature == OpenSSL::HMAC.digest('SHA256', verification_key, data)
+          end
+        end
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HMAC-SHA256"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        token = "#{signing_input}.#{JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', hmac_secret, signing_input))}"
+
+        expect do
+          expect(JWT::EncodedToken.new(token).valid_signature?(algorithm: aliased_hs256, key: hmac_secret)).to be(true)
+        end.not_to output.to_stderr
+      end
+
+      it 'prints no warning for a forged token that names an algorithm the key is too short for' do
+        signing_input = "#{JWT::Base64.url_encode('{"alg":"HS512"}')}.#{JWT::Base64.url_encode(JWT::JSON.generate(payload))}"
+        forged_token = "#{signing_input}.#{JWT::Base64.url_encode('x' * 64)}"
+
+        expect do
+          expect { JWT.decode(forged_token, hmac_secret, true, algorithms: %w[HS256 HS512]) }.to raise_error(JWT::VerificationError)
+        end.not_to output.to_stderr
+      end
     end
   end
 
@@ -859,6 +1277,33 @@ RSpec.describe JWT do
     end
   end
 
+  context 'when strict_base64url is given' do
+    let(:padded_token) { "#{JWT.encode(payload, secret, 'HS256')}=" }
+
+    it 'rejects a padded token' do
+      expect { JWT.decode(padded_token, secret, true, algorithm: 'HS256', strict_base64url: true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'accepts strict_base64url as a string key' do
+      expect { JWT.decode(padded_token, secret, true, 'algorithm' => 'HS256', 'strict_base64url' => true) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'uses strict_base64url given as a Symbol over the same key as a String' do
+      options = { algorithm: 'HS256', strict_base64url: true }.merge('strict_base64url' => false)
+
+      expect { JWT.decode(padded_token, secret, true, options) }.to raise_error(JWT::Base64DecodeError)
+    end
+
+    it 'accepts a padded token by default' do
+      expect(JWT.decode(padded_token, secret, true, algorithm: 'HS256').first).to eq(payload)
+    end
+
+    it 'accepts an unpadded token' do
+      token = JWT.encode(payload, secret, 'HS256')
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', strict_base64url: true).first).to eq(payload)
+    end
+  end
+
   context 'when multiple algorithms given' do
     let(:token) { JWT.encode(payload, 'secret', 'HS256') }
 
@@ -913,6 +1358,65 @@ RSpec.describe JWT do
     end
   end
 
+  context 'when the crit header lists an extension' do
+    let(:token) { JWT.encode(payload, secret, 'HS256', { crit: ['urn:example:must-understand'], 'urn:example:must-understand' => true }) }
+
+    it 'decodes the token when known_crit is not given' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256').first).to eq(payload)
+    end
+
+    it 'decodes the token when known_crit lists the extension' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: ['urn:example:must-understand']).first).to eq(payload)
+    end
+
+    it 'raises JWT::InvalidCritError when known_crit does not list the extension' do
+      expect do
+        JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: [])
+      end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
+    end
+
+    it 'accepts known_crit as a string key' do
+      expect { JWT.decode(token, secret, true, 'algorithm' => 'HS256', 'known_crit' => []) }.to raise_error(JWT::InvalidCritError)
+    end
+
+    it 'checks the signature before the crit header' do
+      expect { JWT.decode(token, 'wrong secret', true, algorithm: 'HS256', known_crit: []) }.to raise_error(JWT::VerificationError)
+    end
+
+    it 'checks the crit header before the payload claims' do
+      expired = JWT.encode(payload.merge('exp' => Time.now.to_i - 10), secret, 'HS256', { crit: ['urn:example:must-understand'] })
+
+      expect { JWT.decode(expired, secret, true, algorithm: 'HS256', known_crit: []) }.to raise_error(JWT::InvalidCritError)
+    end
+
+    it 'does not check the crit header when the token is not verified' do
+      expect(JWT.decode(token, nil, false, known_crit: []).first).to eq(payload)
+    end
+
+    it 'does not check the crit header when known_crit is nil' do
+      expect(JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: nil).first).to eq(payload)
+    end
+
+    context 'when the payload is not base64url-encoded' do
+      def unencoded_token(crit)
+        header = JWT::Base64.url_encode(JWT::JSON.generate('alg' => 'HS256', 'b64' => false, 'crit' => crit))
+        unencoded_payload = JWT::JSON.generate('pay' => 'load')
+        signature = JWT::Base64.url_encode(OpenSSL::HMAC.digest('SHA256', secret, "#{header}.#{unencoded_payload}"))
+        [header, unencoded_payload, signature].join('.')
+      end
+
+      it 'accepts b64 without listing it in known_crit' do
+        expect(JWT.decode(unencoded_token(['b64']), secret, true, algorithm: 'HS256', known_crit: []).first).to eq('pay' => 'load')
+      end
+
+      it 'rejects an unknown extension listed next to b64' do
+        expect do
+          JWT.decode(unencoded_token(%w[b64 urn:example:must-understand]), secret, true, algorithm: 'HS256', known_crit: [])
+        end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
+      end
+    end
+  end
+
   context 'when token is missing the alg header' do
     let(:token) { 'e30.eyJ1c2VyX2lkIjoic29tZUB1c2VyLnRsZCJ9.DIKUOt1lwwzWSPBf508IYqk0KzC2PL97OZc6pECzE1I' }
 
@@ -933,6 +1437,85 @@ RSpec.describe JWT do
 
     it 'raises JWT::IncorrectAlgorithm error' do
       expect { JWT.decode(token, 'secret', true, algorithm: 'invalid-HS256') }.to raise_error(JWT::IncorrectAlgorithm, 'Expected a different algorithm')
+    end
+  end
+
+  context 'when enforce_hmac_key_length is passed to JWT.decode' do
+    let(:token) { JWT.encode(payload, 'a' * 32, 'HS256') }
+
+    context 'when deprecation warnings are enabled' do
+      before { JWT.configuration.deprecation_warnings = :warn }
+
+      [
+        { enforce_hmac_key_length: true },
+        { enforce_hmac_key_length: false },
+        { 'enforce_hmac_key_length' => true }
+      ].each do |option|
+        it "prints a deprecation warning and decodes for #{option.inspect}" do
+          decoded = nil
+          expect do
+            decoded = JWT.decode(token, 'a' * 32, true, { algorithm: 'HS256' }.merge(option))
+          end.to output("[DEPRECATION WARNING] The enforce_hmac_key_length option of JWT.decode is ignored. Set JWT.configuration.decode.enforce_hmac_key_length instead.\n").to_stderr
+
+          expect(decoded.first).to eq(payload)
+        end
+      end
+
+      it 'does not print a deprecation warning when enforce_hmac_key_length is not passed' do
+        expect do
+          JWT.decode(token, 'a' * 32, true, algorithm: 'HS256')
+        end.not_to output.to_stderr
+      end
+    end
+
+    it 'still enforces minimum HMAC key length when set globally' do
+      short_token = JWT.encode(payload, 'short', 'HS256')
+      JWT.configuration.decode.enforce_hmac_key_length = true
+
+      expect do
+        JWT.decode(short_token, 'short', true, algorithm: 'HS256')
+      end.to raise_error(JWT::VerificationKeyError, 'HMAC key must be at least 32 bytes for HS256 algorithm')
+
+      expect(JWT.decode(token, 'a' * 32, true, algorithm: 'HS256').first).to eq(payload)
+    end
+  end
+
+  context 'when algorithm or algorithms is explicitly nil or false' do
+    let(:token) { JWT.encode(payload, secret, 'HS256') }
+
+    [
+      { algorithm: nil },
+      { algorithm: false },
+      { 'algorithm' => nil },
+      { 'algorithm' => false },
+      { algorithms: nil },
+      { algorithms: false },
+      { 'algorithms' => nil },
+      { algorithm: nil, algorithms: nil }
+    ].each do |option|
+      it "raises JWT::IncorrectAlgorithm instead of falling back to HS256 for #{option.inspect}" do
+        expect do
+          JWT.decode(token, secret, true, option)
+        end.to raise_error(JWT::IncorrectAlgorithm, 'An algorithm must be specified')
+      end
+    end
+
+    it 'still uses an explicit algorithms list when algorithm is nil' do
+      rsa_token = JWT.encode(payload, rsa_private, 'RS256')
+
+      decoded_payload, header = JWT.decode(rsa_token, rsa_public, true, algorithm: nil, algorithms: ['RS256'])
+
+      expect(decoded_payload).to eq(payload)
+      expect(header['alg']).to eq('RS256')
+    end
+
+    it 'still uses an explicit string-keyed algorithms list when algorithm is nil' do
+      rsa_token = JWT.encode(payload, rsa_private, 'RS256')
+
+      decoded_payload, header = JWT.decode(rsa_token, rsa_public, true, 'algorithm' => nil, 'algorithms' => ['RS256'])
+
+      expect(decoded_payload).to eq(payload)
+      expect(header['alg']).to eq('RS256')
     end
   end
 end

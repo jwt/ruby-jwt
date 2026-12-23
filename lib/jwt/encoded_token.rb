@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'encoded_token/claims_context'
+require_relative 'encoded_token/segment_parser'
+require_relative 'encoded_token/signature_verifier'
 
 module JWT
   # Represents an encoded JWT token
@@ -25,11 +27,18 @@ module JWT
     # Initializes a new EncodedToken instance.
     #
     # @param jwt [String] the encoded JWT token.
+    # @param strict_base64url [Boolean] whether to reject a header, payload or signature that isn't unpadded base64url, as RFC 7515 requires.
+    #   By default `=` padding and the `+` and `/` characters are accepted.
     # @raise [ArgumentError] if the provided JWT is not a String.
-    def initialize(jwt)
+    def initialize(jwt, strict_base64url: false)
       raise ArgumentError, 'Provided JWT must be a String' unless jwt.is_a?(String)
 
+      # String#split and String#count raise ArgumentError for a string with an invalid byte sequence.
+      # Handle such a token as binary so that it ends up as a JWT::Base64DecodeError.
+      jwt = jwt.b unless jwt.valid_encoding?
+
       @jwt = jwt
+      @strict_base64url = strict_base64url
       @signature_verified = false
       @claims_verified    = false
 
@@ -40,7 +49,7 @@ module JWT
     #
     # @return [String] the decoded signature.
     def signature
-      @signature ||= ::JWT::Base64.url_decode(encoded_signature || '')
+      @signature ||= parser.decode(encoded_signature)
     end
 
     # Returns the encoded signature of the JWT token.
@@ -53,7 +62,7 @@ module JWT
     # @return [Hash] the header.
     # @raise [JWT::MalformedTokenError] if the header is not a JSON object.
     def header
-      @header ||= parse_and_decode(@encoded_header).tap do |decoded_header|
+      @header ||= parser.parse_and_decode(@encoded_header).tap do |decoded_header|
         raise JWT::MalformedTokenError, 'Token header not a JSON object' unless decoded_header.is_a?(Hash)
       end
     end
@@ -152,25 +161,15 @@ module JWT
     # @param key [String, Array<String>, JWT::JWK::KeyBase, Array<JWT::JWK::KeyBase>] the key(s) to use for verification.
     # @param key_finder [#call] an object responding to `call` to find the key for verification.
     #   Not called if the token's algorithm is not among the given algorithms, in which case the
-    #   signature is not valid. The token's alg header is not compared when a key is given directly.
+    #   signature is not valid. The token's alg header is not compared when a key is given directly,
+    #   except for the `none` algorithm which requires the header to specify `none`.
     # @return [Boolean] true if the signature is valid, false otherwise.
     # @raise [JWT::MalformedTokenError] if the token is structurally invalid.
     def valid_signature?(algorithm: nil, key: nil, key_finder: nil)
       raise ArgumentError, 'Provide either key or key_finder, not both or neither' if key.nil? == key_finder.nil?
 
       @signature_verified = false
-      validate_segment_count!
-      return false if key_finder && !algorithm_allowed?(algorithm)
-
-      keys      = Array(key || key_finder.call(self))
-      verifiers = JWA.create_verifiers(algorithms: algorithm, keys: keys, preferred_algorithm: header['alg'])
-
-      raise JWT::VerificationError, 'No algorithm provided' if verifiers.empty?
-
-      valid = verifiers.any? do |jwa|
-        jwa.verify(data: signing_input, signature: signature)
-      end
-      valid.tap { |verified| @signature_verified = verified }
+      @signature_verified = SignatureVerifier.new(self).verify(algorithm: algorithm, key: key, key_finder: key_finder)
     end
 
     # Verifies the claims of the token.
@@ -200,21 +199,15 @@ module JWT
       claim_errors(*claims_options(options)).empty?.tap { |verified| @claims_verified = verified }
     end
 
+    # Marks the claims as not verified, so they have to be verified again before the payload can be read.
+    # @api private
+    def reset_claims_verification!
+      @claims_verified = false
+    end
+
     alias to_s jwt
 
     private
-
-    def validate_segment_count!
-      raise JWT::MalformedTokenError, 'Too many segments' if jwt.count('.') > 2
-    end
-
-    # An empty list leaves the choice of algorithm to the JWKs given by the key finder.
-    # An unknown algorithm is a configuration error that the verifier reports.
-    def algorithm_allowed?(algorithms)
-      algorithms = Array(algorithms).map { |algorithm| JWA.resolve(algorithm) }
-
-      algorithms.empty? || algorithms.any? { |algorithm| algorithm == JWA::Unsupported || algorithm.valid_alg?(header['alg']) }
-    end
 
     def claims_options(options)
       return DEFAULT_CLAIMS if options.first.nil?
@@ -227,24 +220,18 @@ module JWT
 
       if unencoded_payload?
         Claims::Verifier.verify!(ClaimsContext.new(self), crit: ['b64'])
-        return parse(encoded_payload)
+        return parser.parse_unencoded(encoded_payload)
       end
 
-      parse_and_decode(encoded_payload)
+      parser.parse_and_decode(encoded_payload)
     end
 
     def unencoded_payload?
       header['b64'] == false
     end
 
-    def parse_and_decode(segment)
-      parse(::JWT::Base64.url_decode(segment || ''))
-    end
-
-    def parse(segment)
-      JWT::JSON.parse(segment)
-    rescue ::JSON::ParserError
-      raise JWT::MalformedTokenError, 'Invalid segment encoding'
+    def parser
+      @parser ||= SegmentParser.new(strict_base64url: @strict_base64url)
     end
 
     def decoded_payload

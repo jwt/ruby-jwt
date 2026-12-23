@@ -5,12 +5,15 @@ require 'jwt/base64'
 require 'jwt/json'
 require 'jwt/decode'
 require 'jwt/configuration'
+require 'jwt/deprecations'
 require 'jwt/encode'
 require 'jwt/error'
 require 'jwt/jwk'
 require 'jwt/claims'
 require 'jwt/encoded_token'
 require 'jwt/token'
+require 'jwt/nested_token'
+require 'jwt/encoded_nested_token'
 
 # JSON Web Token implementation
 #
@@ -43,6 +46,9 @@ module JWT
   # @param options [Hash] additional options for decoding.
   # @return [Array<Hash>] the decoded payload and headers.
   def decode(jwt, key = nil, verify = true, options = {}, &keyfinder) # rubocop:disable Style/OptionalBooleanParameter
-    Decode.new(jwt, key, verify, configuration.decode.to_h.merge(options), &keyfinder).decode_segments
+    user_options = Decode.symbolize_keys(options)
+    decode_options = configuration.decode.to_h
+    decode_options.delete(:algorithms) if user_options.is_a?(Hash) && user_options.key?(:algorithm)
+    Decode.new(jwt, key, verify, decode_options.merge(user_options), &keyfinder).decode_segments
   end
 end
