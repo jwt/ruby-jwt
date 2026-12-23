@@ -14,20 +14,22 @@ RSpec.describe 'JWT error hierarchy' do
       expect(JWT::EncodeError).to be < JWT::Error
     end
 
+    it 'JWT::UnsupportedJSONVersion inherits directly from JWT::Error' do
+      expect(JWT::UnsupportedJSONVersion.superclass).to eq(JWT::Error)
+    end
+
     it 'JWT::TokenError inherits from JWT::DecodeError' do
       expect(JWT::TokenError).to be < JWT::DecodeError
     end
   end
 
   context 'backwards compatibility' do
-    # The contract `rescue JWT::DecodeError` has always had: every error the
-    # library raises is caught by it, with the sole exception of JWT::EncodeError.
     it 'discovers the error classes it asserts on' do
       expect(JWT_ERROR_CLASSES).to include(JWT::Error, JWT::TokenError, JWT::JWKError)
     end
 
     JWT_ERROR_CLASSES.each do |error_class|
-      next if error_class == JWT::Error || error_class <= JWT::EncodeError
+      next if [JWT::Error, JWT::UnsupportedJSONVersion].include?(error_class) || error_class <= JWT::EncodeError
 
       it "JWT::DecodeError catches #{error_class}" do
         expect(error_class).to be <= JWT::DecodeError
