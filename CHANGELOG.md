@@ -1,5 +1,9 @@
 # Changelog
 
+**Fixes and enhancements:**
+
+- Backport: Reject `nbf` and `exp` claims that are not finite numbers with `JWT::InvalidPayload` when decoding, including numeric strings ([GHSA-gp6v-qjfx-hrxc](https://github.com/jwt/ruby-jwt/security/advisories/GHSA-gp6v-qjfx-hrxc)) [#859](https://github.com/jwt/ruby-jwt/pull/859) ([@MarcusPetri](https://github.com/MarcusPetri))
+
 ## [v2.10.3](https://github.com/jwt/ruby-jwt/tree/v2.10.3) (2026-05-22)
 
 [Full Changelog](https://github.com/jwt/ruby-jwt/compare/v2.10.2...v2.10.3)
