@@ -211,7 +211,9 @@ RSpec.describe JWT::JWA::Hmac do
         'an OpenSSH ECDSA public key' => -> { 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAA user@host' },
         'an OpenSSH security key' => -> { 'sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29t user@host' },
         'an OpenSSH certificate' => -> { 'ssh-ed25519-cert-v01@openssh.com AAAAIHNzaC1lZDI1NTE5LWNlcnQ user@host' },
-        'an authorized_keys line with options' => -> { 'from="10.0.0.1",no-pty ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB user@host' }
+        'an authorized_keys line with options' => -> { 'from="10.0.0.1",no-pty ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB user@host' },
+        'an ISO-8859-1 encoded RSA public key in PEM' => -> { test_pkey('rsa-2048-private.pem').public_key.to_pem.encode(Encoding::ISO_8859_1) },
+        'a PEM public key prefixed with invalid UTF-8 bytes' => -> { "\xFF#{test_pkey('rsa-2048-private.pem').public_key.to_pem}".dup.force_encoding(Encoding::UTF_8) }
       }.each do |description, key|
         context "when it is #{description}" do
           let(:hmac_secret) { instance_exec(&key) }
@@ -234,7 +236,8 @@ RSpec.describe JWT::JWA::Hmac do
         'dashes that are not a PEM banner' => -> { '-----not-a-pem-banner-----' },
         'an RSA private key in PEM' => -> { test_pkey('rsa-2048-private.pem').to_pem },
         'an OpenSSH private key' => -> { "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----\n" },
-        'a secret that is not valid UTF-8' => -> { "\xFF\xFEnot utf-8".dup.force_encoding('UTF-8') }
+        'a secret that is not valid UTF-8' => -> { "\xFF\xFEnot utf-8".dup.force_encoding('UTF-8') },
+        'a secret containing AAAA without an OpenSSH key prefix' => -> { 'hmac-secret-AAAA-not-openssh' }
       }.each do |description, key|
         context "when it is #{description}" do
           let(:hmac_secret) { instance_exec(&key) }

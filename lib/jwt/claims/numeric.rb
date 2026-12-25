@@ -6,13 +6,13 @@ module JWT
     # The numeric claims are: exp, iat and nbf
     class Numeric
       # List of numeric claims that can be validated.
-      NUMERIC_CLAIMS = %i[
-        exp
-        iat
-        nbf
+      NUMERIC_CLAIM_KEYS = [
+        [:exp, 'exp'].freeze,
+        [:iat, 'iat'].freeze,
+        [:nbf, 'nbf'].freeze
       ].freeze
 
-      private_constant(:NUMERIC_CLAIMS)
+      private_constant(:NUMERIC_CLAIM_KEYS)
 
       # Verifies the numeric claims in the JWT context.
       #
@@ -26,21 +26,18 @@ module JWT
       private
 
       def validate_numeric_claims(payload)
-        NUMERIC_CLAIMS.each do |claim|
-          validate_is_numeric(payload, claim)
+        return unless payload.is_a?(Hash)
+
+        NUMERIC_CLAIM_KEYS.each do |sym_key, str_key|
+          validate_key(payload, sym_key, sym_key) if payload.key?(sym_key)
+          validate_key(payload, sym_key, str_key) if payload.key?(str_key)
         end
       end
 
-      def validate_is_numeric(payload, claim)
-        return unless payload.is_a?(Hash)
-
-        [claim, claim.to_s].each do |key|
-          next unless payload.key?(key)
-
-          value = payload[key]
-          raise InvalidPayload, "#{claim} claim must be a Numeric value but it is a #{value.class}" unless value.is_a?(::Numeric)
-          raise InvalidPayload, "#{claim} claim must be a finite Numeric value" unless value.finite?
-        end
+      def validate_key(payload, claim, key)
+        value = payload[key]
+        raise InvalidPayload, "#{claim} claim must be a Numeric value but it is a #{value.class}" unless value.is_a?(::Numeric)
+        raise InvalidPayload, "#{claim} claim must be a finite Numeric value" unless value.finite?
       end
     end
   end

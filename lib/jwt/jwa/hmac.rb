@@ -17,11 +17,13 @@ module JWT
 
       PUBLIC_KEY_BANNER = /-----BEGIN (?:RSA |EC |DSA )?PUBLIC KEY-----|-----BEGIN (?:X509 |TRUSTED )?CERTIFICATE-----|---- BEGIN SSH2 PUBLIC KEY ----/.freeze
       OPENSSH_PUBLIC_KEY = /(?:\A|\s)(?:ssh-(?:rsa|dss|ed25519|ed448)|ecdsa-sha2-nistp(?:256|384|521)|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256))(?:-cert-v01)?(?:@openssh\.com)?\s+AAAA/.freeze
-      private_constant :PUBLIC_KEY_BANNER, :OPENSSH_PUBLIC_KEY
+      ASCII_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze
+      private_constant :PUBLIC_KEY_BANNER, :OPENSSH_PUBLIC_KEY, :ASCII_ENCODINGS
 
       def initialize(alg, digest)
         @alg = alg
         @digest = digest
+        @min_key_length = MIN_KEY_LENGTHS.fetch(alg) { digest.new.digest_length }
       end
 
       def sign(data:, signing_key:)
@@ -45,7 +47,7 @@ module JWT
 
       private
 
-      attr_reader :digest
+      attr_reader :digest, :min_key_length
 
       # Yields a message for the first problem found with the key. The caller
       # raises it, so signing and verification failures keep their own error class.
@@ -68,12 +70,10 @@ module JWT
         key.bytesize < min_key_length
       end
 
-      def min_key_length
-        MIN_KEY_LENGTHS.fetch(alg) { digest.new.digest_length }
-      end
-
       def public_key_material?(key)
-        binary = key.b
+        return false if ASCII_ENCODINGS.include?(key.encoding) && !key.include?('----') && !key.include?('AAAA')
+
+        binary = key.encoding == Encoding::BINARY ? key : key.b
         binary.match?(PUBLIC_KEY_BANNER) || binary.match?(OPENSSH_PUBLIC_KEY)
       end
 

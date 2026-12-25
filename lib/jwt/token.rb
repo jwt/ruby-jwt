@@ -20,7 +20,13 @@ module JWT
     # @param header [Hash] the header of the JWT token.
     # @param payload [Hash] the payload of the JWT token.
     def initialize(payload:, header: {})
-      @header  = header&.transform_keys(&:to_s)
+      @header = if header.nil?
+                  nil
+                elsif header.empty?
+                  {}
+                else
+                  header.transform_keys(&:to_s)
+                end
       @payload = payload
     end
 
@@ -66,7 +72,7 @@ module JWT
     #
     # @return [String] the signing input of the JWT token.
     def signing_input
-      @signing_input ||= [encoded_header, encoded_payload].join('.')
+      @signing_input ||= "#{encoded_header}.#{encoded_payload}"
     end
 
     # Returns the JWT token as a string.
@@ -74,7 +80,15 @@ module JWT
     # @return [String] the JWT token as a string.
     # @raise [JWT::EncodeError] if the token is not signed or other encoding issues
     def jwt
-      @jwt ||= (@signature && [encoded_header, @detached_payload ? '' : encoded_payload, encoded_signature].join('.')) || raise(::JWT::EncodeError, 'Token is not signed')
+      @jwt ||= begin
+        raise(::JWT::EncodeError, 'Token is not signed') unless @signature
+
+        if @detached_payload
+          "#{encoded_header}..#{encoded_signature}"
+        else
+          "#{encoded_header}.#{encoded_payload}.#{encoded_signature}"
+        end
+      end
     end
 
     # Detaches the payload according to https://datatracker.ietf.org/doc/html/rfc7515#appendix-F
@@ -96,7 +110,7 @@ module JWT
       raise ::JWT::EncodeError, 'Token already signed' if @signature
 
       signer = JWA.create_signer(algorithm: algorithm, key: key)
-      unsigned_header = header.dup
+      unsigned_header = header.empty? ? nil : header.dup
 
       begin
         header.merge!(signer.jwa.header) { |_key, old, _new| old }
@@ -105,7 +119,7 @@ module JWT
         @signature = signer.sign(data: signing_input)
       rescue StandardError
         # Leave the token as it was, so it can be signed again, for example with another key or algorithm
-        header.replace(unsigned_header)
+        unsigned_header ? header.replace(unsigned_header) : header.clear
         @encoded_header = @signing_input = nil
         raise
       end

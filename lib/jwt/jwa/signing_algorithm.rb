@@ -19,7 +19,7 @@ module JWT
       attr_reader :alg
 
       def valid_alg?(alg_to_check)
-        alg&.casecmp(alg_to_check)&.zero? == true
+        alg == alg_to_check || alg&.casecmp(alg_to_check)&.zero? == true
       end
 
       def header(*)
@@ -45,11 +45,13 @@ module JWT
 
     class << self
       def register_algorithm(algo)
-        algorithms[algo.alg.to_s.downcase] = algo
+        name = algo.alg.to_s
+        algorithms[name] = algo
+        algorithms[name.downcase] = algo
       end
 
       def find(algo)
-        algorithms.fetch(algo.to_s.downcase, Unsupported)
+        algorithms[algo] || algorithms.fetch(algo.to_s.downcase, Unsupported)
       end
 
       private
