@@ -21,5 +21,43 @@ RSpec.describe JWT::JWA do
         is_expected.to eq(%w[HS256 HS512 RS512])
       end
     end
+
+    context 'when a single algorithm string is provided' do
+      let(:algorithms) { 'HS256' }
+      let(:preferred_algorithm) { 'RS512' }
+
+      it 'resolves the single algorithm' do
+        is_expected.to eq(%w[HS256])
+      end
+    end
+
+    context 'when a single-element array is provided' do
+      let(:algorithms) { ['HS256'] }
+      let(:preferred_algorithm) { 'RS512' }
+
+      it 'resolves the single algorithm' do
+        is_expected.to eq(%w[HS256])
+      end
+    end
+
+    context 'when algorithms is nil' do
+      let(:algorithms) { nil }
+      let(:preferred_algorithm) { 'HS256' }
+
+      it 'returns an empty array' do
+        is_expected.to eq([])
+      end
+    end
+  end
+
+  describe '.find' do
+    it 'resolves algorithms regardless of case or symbol input' do
+      hs256 = described_class.find('HS256')
+      expect(described_class.find('hs256')).to eq(hs256)
+      expect(described_class.find('Hs256')).to eq(hs256)
+      expect(described_class.find(:HS256)).to eq(hs256)
+      expect(described_class.find(:hs256)).to eq(hs256)
+      expect(described_class.find('UNKNOWN')).to eq(JWT::JWA::Unsupported)
+    end
   end
 end

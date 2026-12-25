@@ -19,7 +19,7 @@ module JWT
     # @return [Hash] the options with Symbol keys.
     # @api private
     def self.symbolize_keys(options)
-      return options unless options.is_a?(Hash) && options.each_key.any?(String)
+      return options unless options.is_a?(Hash) && options.any? { |key, _value| key.is_a?(String) }
 
       string_keyed, rest = options.partition { |key, _value| key.is_a?(String) }
       string_keyed.to_h.transform_keys(&:to_sym).merge(rest.to_h)
@@ -99,12 +99,11 @@ module JWT
     end
 
     def allowed_and_valid_algorithms
-      @allowed_and_valid_algorithms ||= allowed_algorithms.select { |alg| alg.valid_alg?(alg_in_header) }
-    end
-
-    def given_algorithms
-      alg_key = ALGORITHM_KEYS.find { |key| @options[key] }
-      Array(@options[alg_key])
+      @allowed_and_valid_algorithms ||= if allowed_algorithms.size == 1
+                                          allowed_algorithms[0].valid_alg?(alg_in_header) ? allowed_algorithms : []
+                                        else
+                                          allowed_algorithms.select { |alg| alg.valid_alg?(alg_in_header) }
+                                        end
     end
 
     def allowed_algorithms
@@ -112,7 +111,11 @@ module JWT
     end
 
     def resolve_allowed_algorithms
-      given_algorithms.map { |alg| JWA.resolve(alg) }
+      alg = @options[:algorithm] || @options[:algorithms]
+      return [] unless alg
+      return [JWA.resolve(alg)] if alg.is_a?(String) || alg.is_a?(Symbol) || alg.is_a?(JWA::SigningAlgorithm)
+
+      Array(alg).map { |a| JWA.resolve(a) }
     end
 
     def find_key(&keyfinder)

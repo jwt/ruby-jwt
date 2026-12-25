@@ -17,8 +17,10 @@ module JWT
   #   encoded_token.payload # => {'pay' => 'load'}
   class EncodedToken
     DEFAULT_CLAIMS = [:exp].freeze
+    DEFAULT_PARSER = SegmentParser.new(strict_base64url: false).freeze
+    STRICT_PARSER = SegmentParser.new(strict_base64url: true).freeze
 
-    private_constant(:DEFAULT_CLAIMS)
+    private_constant(:DEFAULT_CLAIMS, :DEFAULT_PARSER, :STRICT_PARSER)
 
     # Returns the original token provided to the class.
     # @return [String] The JWT token.
@@ -109,7 +111,7 @@ module JWT
     #
     # @return [String] the signing input.
     def signing_input
-      [encoded_header, encoded_payload].join('.')
+      "#{encoded_header}.#{encoded_payload}"
     end
 
     # Verifies the token signature and claims.
@@ -231,7 +233,7 @@ module JWT
     end
 
     def parser
-      @parser ||= SegmentParser.new(strict_base64url: @strict_base64url)
+      @strict_base64url ? STRICT_PARSER : DEFAULT_PARSER
     end
 
     def decoded_payload

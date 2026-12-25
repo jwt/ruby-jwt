@@ -11,15 +11,17 @@ module JWT
         @keys = Array(keys)
       end
 
-      def verify(*args, **kwargs)
-        errors = []
+      def verify(data:, signature:)
+        return !!@jwa.verify(data: data, signature: signature, verification_key: @keys[0]) if @keys.size == 1
+
+        first_error = nil
         verified = @keys.any? do |key|
-          @jwa.verify(*args, **kwargs, verification_key: key)
+          @jwa.verify(data: data, signature: signature, verification_key: key)
         rescue VerificationError, IncorrectAlgorithm => e
-          errors << e
+          first_error ||= e
           false
         end
-        raise errors.first if !verified && !errors.empty?
+        raise first_error if !verified && first_error
 
         verified
       end

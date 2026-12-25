@@ -12,8 +12,14 @@ module JWT
     # @api private
     module DecodeVerifier
       VERIFIERS = {
-        verify_expiration: ->(options) { Claims::Expiration.new(leeway: options[:exp_leeway] || options[:leeway]) },
-        verify_not_before: ->(options) { Claims::NotBefore.new(leeway: options[:nbf_leeway] || options[:leeway]) },
+        verify_expiration: lambda do |options|
+          leeway = options[:exp_leeway] || options[:leeway]
+          leeway.nil? || (leeway.is_a?(Numeric) && leeway.zero?) ? default_expiration : Claims::Expiration.new(leeway: leeway)
+        end,
+        verify_not_before: lambda do |options|
+          leeway = options[:nbf_leeway] || options[:leeway]
+          leeway.nil? || (leeway.is_a?(Numeric) && leeway.zero?) ? default_not_before : Claims::NotBefore.new(leeway: leeway)
+        end,
         verify_iss: ->(options) { build_expected_verifier(options, :iss) { |expected| Claims::Issuer.new(issuers: expected) } },
         verify_iat: ->(options) { Claims::IssuedAt.new(leeway: options[:verify_iat].is_a?(Hash) ? options[:verify_iat][:leeway] : nil) },
         verify_jti: ->(options) { Claims::JwtId.new(validator: options[:verify_jti]) },
@@ -27,15 +33,28 @@ module JWT
       class << self
         # @api private
         def verify!(payload, options)
+          context = nil
           VERIFIERS.each do |key, verifier_builder|
             next unless options[key]
 
-            verifier_builder&.call(options)&.verify!(context: VerificationContext.new(payload: payload))
+            verifier = verifier_builder.call(options)
+            next unless verifier
+
+            context ||= VerificationContext.new(payload: payload)
+            verifier.verify!(context: context)
           end
           nil
         end
 
         private
+
+        def default_expiration
+          @default_expiration ||= Claims::Expiration.new(leeway: 0).freeze
+        end
+
+        def default_not_before
+          @default_not_before ||= Claims::NotBefore.new(leeway: 0).freeze
+        end
 
         def build_expected_verifier(options, claim)
           unless options.key?(claim)

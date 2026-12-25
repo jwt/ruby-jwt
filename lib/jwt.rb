@@ -49,6 +49,7 @@ module JWT
     user_options = Decode.symbolize_keys(options)
     decode_options = configuration.decode.to_h
     decode_options.delete(:algorithms) if user_options.is_a?(Hash) && user_options.key?(:algorithm)
-    Decode.new(jwt, key, verify, decode_options.merge(user_options), &keyfinder).decode_segments
+    decode_options.merge!(user_options)
+    Decode.new(jwt, key, verify, decode_options, &keyfinder).decode_segments
   end
 end
