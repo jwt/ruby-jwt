@@ -30,9 +30,10 @@ module JWT
 
       # @api private
       def resolve_and_sort(algorithms:, preferred_algorithm:)
-        Array(algorithms).map { |alg| JWA.resolve(alg) }
-                         .partition { |alg| alg.valid_alg?(preferred_algorithm) }
-                         .flatten
+        resolved = Array(algorithms).map { |alg| resolve(alg) }
+        return resolved if resolved.size < 2
+
+        resolved.partition { |alg| alg.valid_alg?(preferred_algorithm) }.flatten
       end
 
       # @api private
@@ -48,14 +49,14 @@ module JWT
 
       # @api private
       def create_verifiers(algorithms:, keys:, preferred_algorithm:)
+        return resolve_verifiers(algorithms, keys, preferred_algorithm) if keys.none?(JWK::KeyBase)
+
         jwks, other_keys = keys.partition { |key| key.is_a?(JWK::KeyBase) }
         usable_jwks = jwks.select { |jwk| jwk_supports_algorithms?(jwk, algorithms) }
 
         validate_jwk_algorithms!(jwks, algorithms, VerificationKeyError) if usable_jwks.empty? && other_keys.empty?
 
-        usable_jwks + resolve_and_sort(algorithms: algorithms,
-                                       preferred_algorithm: preferred_algorithm)
-                      .map { |jwa| VerifierContext.new(jwa: jwa, keys: other_keys) }
+        usable_jwks + resolve_verifiers(algorithms, other_keys, preferred_algorithm)
       end
 
       # @api private
@@ -77,6 +78,13 @@ module JWT
       # @api private
       def algorithm_names(algorithms)
         Array(algorithms).map { |alg| alg.is_a?(SigningAlgorithm) ? alg.alg : alg.to_s }
+      end
+
+      private
+
+      def resolve_verifiers(algorithms, keys, preferred_algorithm)
+        resolve_and_sort(algorithms: algorithms, preferred_algorithm: preferred_algorithm)
+          .map { |jwa| VerifierContext.new(jwa: jwa, keys: keys) }
       end
     end
   end

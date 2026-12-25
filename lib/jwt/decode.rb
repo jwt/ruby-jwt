@@ -19,7 +19,7 @@ module JWT
     # @return [Hash] the options with Symbol keys.
     # @api private
     def self.symbolize_keys(options)
-      return options unless options.is_a?(Hash) && options.each_key.any?(String)
+      return options unless options.is_a?(Hash) && options.any? { |key, _value| key.is_a?(String) }
 
       string_keyed, rest = options.partition { |key, _value| key.is_a?(String) }
       string_keyed.to_h.transform_keys(&:to_sym).merge(rest.to_h)

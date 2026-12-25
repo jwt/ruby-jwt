@@ -329,6 +329,17 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when the token has no alg header and an unsupported algorithm is allowed' do
+      let(:signing_input) { [{}, payload].map { |part| JWT::Base64.url_encode(JWT::JSON.generate(part)) }.join('.') }
+      let(:signature) { JWT::JWA.resolve('HS256').sign(data: signing_input, signing_key: 'secret') }
+
+      subject(:token) { described_class.new("#{signing_input}.#{JWT::Base64.url_encode(signature)}") }
+
+      it 'tries the algorithms in the given order' do
+        expect(token.valid_signature?(algorithm: %w[HS256 UNKNOWN], key: 'secret')).to be(true)
+      end
+    end
+
     context 'when the token has fewer than two segments' do
       subject(:token) { described_class.new(JWT::Base64.url_encode('{"alg":"none"}')) }
 
