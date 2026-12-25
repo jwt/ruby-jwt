@@ -203,6 +203,87 @@ RSpec.describe JWT::JWK::EC do
       end
     end
 
+    # RFC 7518 sections 6.2.1.2 and 6.2.1.3: x and y are always the full
+    # uncompressed coordinates regardless of the key's point conversion form
+    context 'when a key uses compressed point conversion form' do
+      { 'P-256' => 32, 'P-256K' => 32, 'P-384' => 48, 'P-521' => 66 }.each do |crv, size|
+        context "with curve #{crv}" do
+          let(:openssl_curve) { described_class.to_openssl_curve(crv) }
+          let(:compressed_key) do
+            group = OpenSSL::PKey::EC::Group.new(openssl_curve)
+            group.point_conversion_form = :compressed
+            OpenSSL::PKey::EC.generate(group)
+          end
+          let(:uncompressed_public_key) do
+            group = OpenSSL::PKey::EC::Group.new(openssl_curve)
+            point = OpenSSL::PKey::EC::Point.new(group, compressed_key.public_key.to_bn).to_bn.to_s(2)
+            der = OpenSSL::ASN1::Sequence([
+                                            OpenSSL::ASN1::Sequence([OpenSSL::ASN1::ObjectId('id-ecPublicKey'), OpenSSL::ASN1::ObjectId(openssl_curve)]),
+                                            OpenSSL::ASN1::BitString(point)
+                                          ]).to_der
+            OpenSSL::PKey::EC.new(der)
+          end
+
+          it 'exports the full uncompressed x and y coordinates and matching kid' do
+            jwk = described_class.new(compressed_key)
+            uncompressed_jwk = described_class.new(uncompressed_public_key)
+
+            expect(jwk.export).to eq(uncompressed_jwk.export)
+            expect(JWT::Base64.url_decode(jwk[:x]).bytesize).to eq(size)
+            expect(JWT::Base64.url_decode(jwk[:y]).bytesize).to eq(size)
+            expect(jwk).to eq(uncompressed_jwk)
+            expect(compressed_key.group.point_conversion_form).to eq(:compressed)
+          end
+
+          it 'produces the same RFC 7638 thumbprint as the uncompressed key' do
+            compressed_kid = described_class.new(compressed_key, nil, kid_generator: JWT::JWK::Thumbprint).kid
+            uncompressed_kid = described_class.new(uncompressed_public_key, nil, kid_generator: JWT::JWK::Thumbprint).kid
+
+            expect(compressed_kid).to eq(uncompressed_kid)
+          end
+
+          it 'round-trips through export and import and verifies signatures' do
+            jwk = described_class.new(compressed_key)
+            reimported_public = described_class.import(jwk.export)
+            reimported_private = described_class.import(jwk.export(include_private: true))
+            alg = JWT::JWA::Ecdsa.curve_by_name(openssl_curve)[:algorithm]
+            token = JWT.encode({ 'data' => 'test' }, compressed_key, alg)
+
+            expect(reimported_private.private?).to eq(true)
+            expect(JWT.decode(token, reimported_public.verify_key, true, algorithm: alg).first).to eq('data' => 'test')
+          end
+
+          it 'exports a compressed DER public key identically to the uncompressed key' do
+            compressed_point = compressed_key.public_key.to_bn.to_s(2)
+            der = OpenSSL::ASN1::Sequence([
+                                            OpenSSL::ASN1::Sequence([OpenSSL::ASN1::ObjectId('id-ecPublicKey'), OpenSSL::ASN1::ObjectId(openssl_curve)]),
+                                            OpenSSL::ASN1::BitString(compressed_point)
+                                          ]).to_der
+            compressed_public_key = OpenSSL::PKey::EC.new(der)
+
+            expect(described_class.new(compressed_public_key).export).to eq(described_class.new(uncompressed_public_key).export)
+          end
+        end
+      end
+    end
+
+    context 'when a key uses hybrid point conversion form' do
+      let(:hybrid_key) do
+        group = OpenSSL::PKey::EC::Group.new('prime256v1')
+        group.point_conversion_form = :hybrid
+        OpenSSL::PKey::EC.generate(group)
+      end
+
+      it 'exports valid uncompressed coordinates that round-trip through import' do
+        jwk = described_class.new(hybrid_key)
+        reimported = described_class.import(jwk.export)
+        token = JWT.encode({ 'data' => 'test' }, hybrid_key, 'ES256')
+
+        expect(JWT.decode(token, reimported.verify_key, true, algorithm: 'ES256').first).to eq('data' => 'test')
+        expect(hybrid_key.group.point_conversion_form).to eq(:hybrid)
+      end
+    end
+
     context 'when a common parameter is given' do
       let(:parameters) { { use: 'sig' } }
       let(:keypair) { ec_key }
