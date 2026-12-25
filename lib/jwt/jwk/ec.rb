@@ -103,24 +103,31 @@ module JWT
       end
 
       def keypair_components(ec_keypair)
-        encoded_point = ec_keypair.public_key.to_bn.to_s(BINARY)
-        case ec_keypair.group.curve_name
-        when 'prime256v1'
-          crv = 'P-256'
-          x_octets, y_octets = encoded_point.unpack('xa32a32')
-        when 'secp256k1'
-          crv = 'P-256K'
-          x_octets, y_octets = encoded_point.unpack('xa32a32')
-        when 'secp384r1'
-          crv = 'P-384'
-          x_octets, y_octets = encoded_point.unpack('xa48a48')
-        when 'secp521r1'
-          crv = 'P-521'
-          x_octets, y_octets = encoded_point.unpack('xa66a66')
-        else
-          raise JWT::JWKError, "Unsupported curve '#{ec_keypair.group.curve_name}'"
-        end
+        crv, pack_format = case ec_keypair.group.curve_name
+                           when 'prime256v1' then %w[P-256 xa32a32]
+                           when 'secp256k1' then %w[P-256K xa32a32]
+                           when 'secp384r1' then %w[P-384 xa48a48]
+                           when 'secp521r1' then %w[P-521 xa66a66]
+                           else
+                             raise JWT::JWKError, "Unsupported curve '#{ec_keypair.group.curve_name}'"
+                           end
+
+        x_octets, y_octets = uncompressed_point(ec_keypair).unpack(pack_format)
         [crv, x_octets, y_octets]
+      end
+
+      if OpenSSL::PKey::EC::Point.method_defined?(:to_octet_string)
+        def uncompressed_point(ec_keypair)
+          ec_keypair.public_key.to_octet_string(:uncompressed)
+        end
+      else
+        def uncompressed_point(ec_keypair)
+          point = ec_keypair.public_key
+          return point.to_bn.to_s(BINARY) if ec_keypair.group.point_conversion_form == :uncompressed
+
+          group = OpenSSL::PKey::EC::Group.new(ec_keypair.group.curve_name)
+          OpenSSL::PKey::EC::Point.new(group, point.to_bn).to_bn.to_s(BINARY)
+        end
       end
 
       def encode_octets(octets)
