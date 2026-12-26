@@ -20,7 +20,7 @@ module JWT
     # @param header [Hash] the header of the JWT token.
     # @param payload [Hash] the payload of the JWT token.
     def initialize(payload:, header: {})
-      @header  = header&.transform_keys(&:to_s)
+      @header  = (header || {}).transform_keys(&:to_s)
       @payload = payload
     end
 

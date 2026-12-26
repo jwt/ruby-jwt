@@ -90,6 +90,16 @@ RSpec.describe JWT::Token do
       end
     end
 
+    context 'when the header is nil' do
+      let(:header) { nil }
+
+      it 'signs the token with the alg header' do
+        token.sign!(algorithm: 'HS256', key: 'secret')
+
+        expect(JWT.decode(token.jwt, 'secret', true, algorithm: 'HS256')).to eq([payload, { 'alg' => 'HS256' }])
+      end
+    end
+
     context 'when signing failed before' do
       before do
         expect { token.sign!(algorithm: 'HS256', key: nil) }.to raise_error(JWT::EncodeError, 'HMAC key expected to be a String')
