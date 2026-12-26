@@ -44,6 +44,15 @@ RSpec.describe JWT::Claims::NotBefore do
           expect { described_class.new(leeway: 0).verify!(context: SpecSupport::Token.new(payload: payload)) }.not_to raise_error
         end
       end
+
+      context 'when leeway has a fractional part' do
+        let(:now) { Time.at(1_609_459_199.7) }
+        let(:payload) { { 'nbf' => 1_609_459_200 } }
+
+        it 'does not raise error once the leeway covers the remaining time' do
+          expect { described_class.new(leeway: 0.5).verify!(context: SpecSupport::Token.new(payload: payload)) }.not_to raise_error
+        end
+      end
     end
 
     ['never', '', ' ', 'NaN', '1000', nil, true, false, [], {}, Float::INFINITY, -Float::INFINITY, Float::NAN].each do |value|
