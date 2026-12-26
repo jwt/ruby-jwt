@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.6.0](https://github.com/jwt/ruby-jwt/compare/v3.5.0...v3.6.0) (2026-12-26)
+
+
+### Features
+
+* Add rsa_min_key_bits configuration for the minimum RSA key length ([#857](https://github.com/jwt/ruby-jwt/issues/857)) ([@anakinj](https://github.com/anakinj)) ([9f87ab2](https://github.com/jwt/ruby-jwt/commit/9f87ab20416e489f89f362e27933cebdcd46664a))
+
+
+### Fixes and enhancements
+
+* Accept a nil header in JWT::Token and JWT.encode ([#865](https://github.com/jwt/ruby-jwt/issues/865)) ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev)) ([6b3755a](https://github.com/jwt/ruby-jwt/commit/6b3755a93b3ab1fe8e94877576d4700a79129d0a))
+* Compare fractional exp and nbf claims without truncating them ([#864](https://github.com/jwt/ruby-jwt/issues/864)) ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev)) ([78f2eed](https://github.com/jwt/ruby-jwt/commit/78f2eed5cb204ec0ab2de549c07de6a32a721195))
+* Export compressed EC keys with uncompressed JWK coordinates ([#862](https://github.com/jwt/ruby-jwt/issues/862)) ([@estevecastells](https://github.com/estevecastells)) ([340f1f5](https://github.com/jwt/ruby-jwt/commit/340f1f5e05225fcf487b30883bc6f28c095d139b))
+* Raise JWT::JWKError for a non-string EC or oct JWK key parameter ([#854](https://github.com/jwt/ruby-jwt/issues/854)) ([@zpoken-dev](https://github.com/zpoken-dev)) ([3b90423](https://github.com/jwt/ruby-jwt/commit/3b9042330f2e6d8b21b3e92a3155c23d0f2d9eb0))
+
 ## [3.5.0](https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0) (2026-12-19)
 
 
