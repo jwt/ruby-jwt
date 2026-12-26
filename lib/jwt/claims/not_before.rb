@@ -24,7 +24,7 @@ module JWT
 
         nbf = context.payload['nbf']
         raise JWT::InvalidPayload, 'nbf claim must be a finite Numeric value' unless nbf.is_a?(::Numeric) && nbf.finite?
-        raise JWT::ImmatureSignature, 'Signature nbf has not been reached' if nbf.to_i > (Time.now.to_i + leeway)
+        raise JWT::ImmatureSignature, 'Signature nbf has not been reached' if nbf > (Time.now.to_f + leeway)
       end
 
       private
