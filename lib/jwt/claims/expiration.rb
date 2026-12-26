@@ -24,7 +24,7 @@ module JWT
 
         exp = context.payload['exp']
         raise JWT::InvalidPayload, 'exp claim must be a finite Numeric value' unless exp.is_a?(::Numeric) && exp.finite?
-        raise JWT::ExpiredSignature, 'Signature has expired' if exp.to_i <= (Time.now.to_i - leeway)
+        raise JWT::ExpiredSignature, 'Signature has expired' if exp <= (Time.now.to_f - leeway)
       end
 
       private

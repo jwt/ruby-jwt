@@ -31,6 +31,38 @@ RSpec.describe JWT::Claims::Expiration do
     end
   end
 
+  context 'when exp has a fractional part' do
+    let(:now) { Time.at(1_609_459_200.3) }
+
+    before { allow(Time).to receive(:now) { now } }
+
+    context 'when exp is later in the same second' do
+      let(:payload) { { 'exp' => 1_609_459_200.9 } }
+
+      it 'passes validation' do
+        verify!
+      end
+    end
+
+    context 'when exp is earlier in the same second' do
+      let(:payload) { { 'exp' => 1_609_459_200.1 } }
+
+      it 'fails validation' do
+        expect { verify! }.to(raise_error(JWT::ExpiredSignature))
+      end
+    end
+
+    context 'when leeway has a fractional part' do
+      let(:now) { Time.at(1_609_459_200.7) }
+      let(:payload) { { 'exp' => 1_609_459_200 } }
+      let(:leeway) { 0.5 }
+
+      it 'fails validation once the leeway has passed' do
+        expect { verify! }.to(raise_error(JWT::ExpiredSignature))
+      end
+    end
+  end
+
   context 'when token is not a Hash' do
     let(:payload) { 'beautyexperts_nbf_iat' }
     it 'passes validation' do
