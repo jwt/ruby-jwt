@@ -540,7 +540,7 @@
       <pre class="code"><span class="info file"># File 'lib/jwt/token.rb', line 22</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>payload:</span><span class='comma'>,</span> <span class='label'>header:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
-  <span class='ivar'>@header</span>  <span class='op'>=</span> <span class='id identifier rubyid_header'>header</span><span class='op'>&amp;.</span><span class='id identifier rubyid_transform_keys'>transform_keys</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
+  <span class='ivar'>@header</span>  <span class='op'>=</span> <span class='lparen'>(</span><span class='id identifier rubyid_header'>header</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_transform_keys'>transform_keys</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
   <span class='ivar'>@payload</span> <span class='op'>=</span> <span class='id identifier rubyid_payload'>payload</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -1414,7 +1414,7 @@
 </div>
 
       <div id="footer">
-  Generated on Fri Dec 25 17:34:24 2026 by
+  Generated on Sat Dec 26 15:52:25 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-4.0.10).
 </div>
