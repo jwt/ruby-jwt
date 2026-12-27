@@ -27,13 +27,15 @@ module JWT
     # Returns the decoded signature of the JWT token.
     #
     # @return [String] the decoded signature of the JWT token.
+    # @raise [JWT::EncodeError] if the token is not signed
     def signature
-      @signature ||= ::JWT::Base64.url_decode(encoded_signature || '')
+      @signature || raise(::JWT::EncodeError, 'Token is not signed')
     end
 
     # Returns the encoded signature of the JWT token.
     #
     # @return [String] the encoded signature of the JWT token.
+    # @raise [JWT::EncodeError] if the token is not signed
     def encoded_signature
       @encoded_signature ||= ::JWT::Base64.url_encode(signature)
     end

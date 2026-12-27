@@ -159,6 +159,22 @@ RSpec.describe JWT::Token do
     end
   end
 
+  describe '#signature' do
+    context 'when token is not signed' do
+      it 'raises' do
+        expect { token.signature }.to raise_error(JWT::EncodeError, 'Token is not signed')
+      end
+    end
+  end
+
+  describe '#encoded_signature' do
+    context 'when token is not signed' do
+      it 'raises' do
+        expect { token.encoded_signature }.to raise_error(JWT::EncodeError, 'Token is not signed')
+      end
+    end
+  end
+
   describe '#detach_payload!' do
     context 'before token is signed' do
       it 'detaches the payload' do
