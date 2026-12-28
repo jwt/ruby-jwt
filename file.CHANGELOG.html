@@ -60,6 +60,20 @@
       </div>
 
       <div id="content"><div id='filecontents'><h1 id="Changelog">Changelog</h1>
+<h2 id="_3_6_0__https___github_com_jwt_ruby_jwt_compare_v3_5_0___v3_6_0___2026_12_28_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.5.0...v3.6.0">3.6.0</a> (2026-12-28)</h2>
+<h3 id="Features">Features</h3>
+<ul>
+<li>Add duplicate claim name detection per RFC 7519 Section 4 (<a href="https://github.com/jwt/ruby-jwt/issues/713">#713</a>) (<a href="https://github.com/ydah">@ydah</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/df17fab29a5a3bb18261b46c11807d1c4c3149f8">df17fab</a>)</li>
+<li>Add rsa_min_key_bits configuration for the minimum RSA key length (<a href="https://github.com/jwt/ruby-jwt/issues/857">#857</a>) (<a href="https://github.com/anakinj">@anakinj</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/9f87ab20416e489f89f362e27933cebdcd46664a">9f87ab2</a>)</li>
+</ul>
+<h3 id="Fixes_and_enhancements">Fixes and enhancements</h3>
+<ul>
+<li>Accept a nil header in JWT::Token and JWT.encode (<a href="https://github.com/jwt/ruby-jwt/issues/865">#865</a>) (<a href="https://github.com/basil-k-aji-dev">@basil-k-aji-dev</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/6b3755a93b3ab1fe8e94877576d4700a79129d0a">6b3755a</a>)</li>
+<li>Compare fractional exp and nbf claims without truncating them (<a href="https://github.com/jwt/ruby-jwt/issues/864">#864</a>) (<a href="https://github.com/basil-k-aji-dev">@basil-k-aji-dev</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/78f2eed5cb204ec0ab2de549c07de6a32a721195">78f2eed</a>)</li>
+<li>Export compressed EC keys with uncompressed JWK coordinates (<a href="https://github.com/jwt/ruby-jwt/issues/862">#862</a>) (<a href="https://github.com/estevecastells">@estevecastells</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/340f1f5e05225fcf487b30883bc6f28c095d139b">340f1f5</a>)</li>
+<li>Raise JWT::EncodeError when reading the signature of an unsigned token (<a href="https://github.com/jwt/ruby-jwt/issues/866">#866</a>) (<a href="https://github.com/vikashagarwal">@vikashagarwal</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/ed2fbc49509fe11e8442eac24fe30fd2d9e28ea1">ed2fbc4</a>)</li>
+<li>Raise JWT::JWKError for a non-string EC or oct JWK key parameter (<a href="https://github.com/jwt/ruby-jwt/issues/854">#854</a>) (<a href="https://github.com/zpoken-dev">@zpoken-dev</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/3b9042330f2e6d8b21b3e92a3155c23d0f2d9eb0">3b90423</a>)</li>
+</ul>
 <h2 id="_3_5_0__https___github_com_jwt_ruby_jwt_compare_v3_4_0___v3_5_0___2026_12_19_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.4.0...v3.5.0">3.5.0</a> (2026-12-19)</h2>
 <h3 id="Features">Features</h3>
 <ul>
@@ -1043,7 +1057,7 @@
 </ul></div></div>
 
       <div id="footer">
-  Generated on Mon Dec 28 09:23:17 2026 by
+  Generated on Mon Dec 28 18:17:13 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-4.0.10).
 </div>
