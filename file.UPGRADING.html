@@ -6,7 +6,7 @@
 <title>
   File: UPGRADING
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -117,7 +117,7 @@
 <p>If any one of the three does not hold, there is nothing to do. If all three do, the fix is a one line change, described in the next section.</p>
 <p>Why that is a small target in practice:</p>
 <ul>
-<li><strong>Decoding is untouched.</strong> <code>JWT::DecodeError</code> is deprecated in favour of the classes above, but it keeps its meaning: every error class except <code>JWT::EncodeError</code> still inherits from it. A <code>rescue JWT::DecodeError</code> around <code>JWT.decode</code> catches everything it caught before, and the specific classes it has always raised, such as <code>JWT::ExpiredSignature</code>, are unchanged.</li>
+<li><strong>Decoding is untouched.</strong> <code>JWT::DecodeError</code> is deprecated in favour of the classes above, but it keeps its meaning: every error class except <code>JWT::EncodeError</code> and <code>JWT::UnsupportedJSONVersion</code>, which is only raised at configuration time, still inherits from it. A <code>rescue JWT::DecodeError</code> around <code>JWT.decode</code> catches everything it caught before, and the specific classes it has always raised, such as <code>JWT::ExpiredSignature</code>, are unchanged.</li>
 <li><strong>Signing that currently works is untouched.</strong> Every case in the table below is an unusable key or algorithm, a misconfiguration that fails on every call made with that key. None of them can be triggered by a particular payload or token, so an application that signs tokens successfully today does not reach them at all.</li>
 <li><strong>Failures you let escape are untouched.</strong> All of these raised before and still raise; only the class changed. Code that does not rescue them behaves exactly as it did.</li>
 </ul>
@@ -199,9 +199,9 @@
 <p>The gem was missing the Base64 encoding and decoding when representing and parsing a HMAC key as a JWK. This issue is now addressed. The added encoding will break compatibility with JWKs produced by older versions of the gem.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Dec 26 18:16:34 2026 by
+  Generated on Mon Dec 28 06:41:24 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-4.0.10).
+  0.9.49 (ruby-4.0.10).
 </div>
 
     </div>

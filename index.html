@@ -6,7 +6,7 @@
 <title>
   File: README
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -406,6 +406,16 @@ To add custom header fields, pass them in the <code>header_fields</code> paramet
 </span><span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_inner_token'>inner_token</span> <span class='comment'># =&gt; JWT::EncodedToken of the inner JWT
 </span><span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_unwrap_all'>unwrap_all</span>  <span class='comment'># =&gt; [outer_token, inner_token]
 </span></code></pre>
+<h2 id="Duplicate_JSON_keys">Duplicate JSON keys</h2>
+<p>Configure duplicate key handling for token headers and payloads at application startup:</p>
+<pre class="code ruby"><code class="ruby"><span class='const'><span class='object_link'><a href="JWT.html" title="JWT (module)">JWT</a></span></span><span class='period'>.</span><span class='id identifier rubyid_configuration'><span class='object_link'><a href="JWT/Configuration.html#configuration-instance_method" title="JWT::Configuration#configuration (method)">configuration</a></span></span><span class='period'>.</span><span class='id identifier rubyid_decode'><span class='object_link'><a href="JWT/Configuration/Container.html#decode-instance_method" title="JWT::Configuration::Container#decode (method)">decode</a></span></span><span class='period'>.</span><span class='id identifier rubyid_allow_duplicate_json_keys'><span class='object_link'><a href="JWT/Configuration/DecodeConfiguration.html#allow_duplicate_json_keys-instance_method" title="JWT::Configuration::DecodeConfiguration#allow_duplicate_json_keys (method)">allow_duplicate_json_keys</a></span></span> <span class='op'>=</span> <span class='kw'>false</span>
+</code></pre>
+<ul>
+<li><code>nil</code> (default) follows the installed json gem. json 2.x uses the last value, and json 3.x rejects duplicates.</li>
+<li><code>true</code> accepts duplicates and uses the last value.</li>
+<li><code>false</code> rejects duplicates with <code>JWT::DuplicateKeyError</code>, a subclass of <code>JWT::MalformedTokenError</code>.</li>
+</ul>
+<p>Strict mode requires json 2.19.2 or later. Setting it on an unsupported version raises <code>JWT::UnsupportedJSONVersion</code>.</p>
 <h2 id="Claims">Claims</h2>
 <p>JSON Web Token defines some reserved claim names and defines how they should be
 used. JWT supports these reserved claim names:</p>
@@ -790,9 +800,9 @@ bundle exec appraisal rake test
 <p>See <a href="LICENSE">LICENSE</a>.</p></div></div>
 
       <div id="footer">
-  Generated on Sat Dec 26 18:16:33 2026 by
+  Generated on Mon Dec 28 06:41:24 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-4.0.10).
+  0.9.49 (ruby-4.0.10).
 </div>
 
     </div>

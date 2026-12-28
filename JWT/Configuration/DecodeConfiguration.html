@@ -6,7 +6,7 @@
 <title>
   Class: JWT::Configuration::DecodeConfiguration
   
-    &mdash; Documentation by YARD 0.9.47
+    &mdash; Documentation by YARD 0.9.49
   
 </title>
 
@@ -139,6 +139,31 @@
 
   
     <span class="summary_desc"><div class='inline'><p>The list of acceptable algorithms.</p></div></span>
+  
+</li>
+
+    
+      <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#allow_duplicate_json_keys-instance_method" title="#allow_duplicate_json_keys (instance method)">#<strong>allow_duplicate_json_keys</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+    
+    
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>nil delegates duplicate key handling to the installed json gem.</p></div></span>
   
 </li>
 
@@ -483,22 +508,22 @@
       <pre class="lines">
 
 
-44
-45
-46
-47
-48
-49
-50
-51
-52
-53
 54
 55
-56</pre>
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 44</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 54</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span>
   <span class='ivar'>@verify_expiration</span> <span class='op'>=</span> <span class='kw'>true</span>
@@ -591,6 +616,47 @@
 <span class='symbol'>:algorithms</span><span class='comma'>,</span>
 <span class='symbol'>:required_claims</span><span class='comma'>,</span>
 <span class='symbol'>:enforce_hmac_key_length</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      
+      <span id="allow_duplicate_json_keys=-instance_method"></span>
+      <div class="method_details ">
+  <h3 class="signature " id="allow_duplicate_json_keys-instance_method">
+  
+    #<strong>allow_duplicate_json_keys</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>nil delegates duplicate key handling to the installed json gem.</p>
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+44
+45
+46</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 44</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_allow_duplicate_json_keys'>allow_duplicate_json_keys</span>
+  <span class='ivar'>@allow_duplicate_json_keys</span>
+<span class='kw'>end</span></pre>
     </td>
   </tr>
 </table>
@@ -1347,23 +1413,23 @@ Global setting only; not accepted as a per-call option to <code>JWT.decode</code
       <pre class="lines">
 
 
-59
-60
-61
-62
-63
-64
-65
-66
-67
-68
 69
 70
 71
-72</pre>
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 59</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/configuration/decode_configuration.rb', line 69</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_to_h'>to_h</span>
   <span class='lbrace'>{</span>
@@ -1389,9 +1455,9 @@ Global setting only; not accepted as a per-call option to <code>JWT.decode</code
 </div>
 
       <div id="footer">
-  Generated on Sat Dec 26 18:16:35 2026 by
+  Generated on Mon Dec 28 06:41:25 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.47 (ruby-4.0.10).
+  0.9.49 (ruby-4.0.10).
 </div>
 
     </div>
