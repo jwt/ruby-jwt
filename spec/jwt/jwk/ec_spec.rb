@@ -438,6 +438,28 @@ RSpec.describe JWT::JWK::EC do
       end
     end
 
+    context 'when a secp256k1 OpenSSL key is exported' do
+      let(:ec_key) { OpenSSL::PKey::EC.generate('secp256k1') }
+      let(:keypair) { ec_key }
+      let(:params) { exported_key }
+
+      it 'uses the curve name registered by RFC 8812' do
+        expect(subject.export[:crv]).to eq('secp256k1')
+      end
+    end
+
+    context 'when crv is the earlier name P-256K' do
+      let(:ec_key) { OpenSSL::PKey::EC.generate('secp256k1') }
+      let(:keypair) { ec_key }
+      let(:include_private) { true }
+      let(:params) { exported_key.merge(crv: 'P-256K') }
+
+      it 'imports the key and keeps the given curve name' do
+        expect(subject.verify_key.group.curve_name).to eq('secp256k1')
+        expect(subject.export(include_private: true)).to eq(params)
+      end
+    end
+
     context 'when crv is the RFC 8812 name secp256k1' do
       let(:ec_key) { OpenSSL::PKey::EC.generate('secp256k1') }
       let(:keypair) { ec_key }
@@ -541,7 +563,7 @@ RSpec.describe JWT::JWK::EC do
             context "when #{description}" do
               let(:params) do
                 d = instance_exec(ec_key.group.order, &private_value)
-                exported_key.merge(d: JWT::Base64.url_encode(d.to_s(2).rjust(size, "\0")))
+                exported_key.merge(crv: crv, d: JWT::Base64.url_encode(d.to_s(2).rjust(size, "\0")))
               end
 
               it 'raises a JWT::JWKError when the key is used' do

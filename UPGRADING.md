@@ -1,3 +1,12 @@
+# Upgrading ruby-jwt to >= 4.0.0
+
+## secp256k1 keys are exported with the registered curve name
+
+Exporting a secp256k1 key as a JWK now gives `crv: "secp256k1"`, the name registered by RFC 8812, instead of `"P-256K"`. Both names are still read, and a JWK imported from a Hash keeps the name it was given.
+
+- Software that only understands `"P-256K"`, including ruby-jwt 3.3.0 and older, cannot use the new export. For it, use `jwk.export.merge(crv: 'P-256K')`.
+- With `kid_generator_type = :rfc7638_thumbprint`, a secp256k1 key exported from OpenSSL gets a new `kid`, because the curve name is part of the thumbprint. If tokens in use carry the old `kid`, pass it explicitly: `JWT::JWK.new(key, kid: old_kid)`. The default `kid` generator is not affected.
+
 # Upgrading ruby-jwt to >= 3.5.0
 
 ## Deprecation warnings
