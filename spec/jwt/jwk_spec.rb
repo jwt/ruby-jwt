@@ -201,4 +201,28 @@ RSpec.describe JWT::JWK do
       expect(jwk1 <=> jwk2).to eq(-1)
     end
   end
+
+  describe 'the options argument' do
+    let(:kid_generator) do
+      Class.new do
+        def initialize(_jwk); end
+
+        def generate
+          'custom'
+        end
+      end
+    end
+
+    it 'does not keep the kid_generator of an earlier key' do
+      options = {}
+      described_class.new('first secret', { kid_generator: kid_generator }, options)
+
+      expect(described_class.new('second secret', nil, options).kid).not_to eq('custom')
+      expect(options).to eq({})
+    end
+
+    it 'accepts a frozen Hash' do
+      expect { described_class.new('secret', nil, {}.freeze) }.not_to raise_error
+    end
+  end
 end
