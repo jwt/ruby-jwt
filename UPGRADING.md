@@ -6,6 +6,7 @@ Exporting a secp256k1 key as a JWK now gives `crv: "secp256k1"`, the name regist
 
 - Software that only understands `"P-256K"`, including ruby-jwt 3.3.0 and older, cannot use the new export. For it, use `jwk.export.merge(crv: 'P-256K')`.
 - With `kid_generator_type = :rfc7638_thumbprint`, a secp256k1 key exported from OpenSSL gets a new `kid`, because the curve name is part of the thumbprint. If tokens in use carry the old `kid`, pass it explicitly: `JWT::JWK.new(key, kid: old_kid)`. The default `kid` generator is not affected.
+- A JWK compares `crv`, so `JWT::JWK.new(key)` is no longer equal to the same key imported from a stored `P-256K` export, although the `kid` can be the same, and `JWT::JWK::Set#include?` does not find one by the other. Export the stored key again, or compare by `kid`.
 
 # Upgrading ruby-jwt to >= 3.5.0
 
