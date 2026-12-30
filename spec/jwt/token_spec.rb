@@ -13,6 +13,13 @@ RSpec.describe JWT::Token do
       expect(JWT::EncodedToken.new(token.jwt).valid_signature?(algorithm: 'HS256', key: 'secret')).to be(true)
     end
 
+    it 'produces a mutable US-ASCII token and signing input' do
+      token.sign!(algorithm: 'HS256', key: 'secret')
+
+      strings = [token.jwt, token.signing_input, JWT::EncodedToken.new(token.jwt).signing_input]
+      expect(strings.map { |string| [string.frozen?, string.encoding] }).to all(eq([false, Encoding::US_ASCII]))
+    end
+
     context 'when signed twice' do
       before do
         token.sign!(algorithm: 'HS256', key: 'secret')

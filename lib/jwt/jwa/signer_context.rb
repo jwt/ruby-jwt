@@ -11,8 +11,8 @@ module JWT
         @key = key
       end
 
-      def sign(*args, **kwargs)
-        @jwa.sign(*args, **kwargs, signing_key: @key)
+      def sign(data:)
+        @jwa.sign(data: data, signing_key: @key)
       end
     end
   end

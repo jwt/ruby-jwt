@@ -4,6 +4,8 @@ module JWT
   module Claims
     # @api private
     module Verifier
+      EMPTY_OPTIONS = {}.freeze
+
       VERIFIERS = {
         exp: ->(options) { Claims::Expiration.new(leeway: options.dig(:exp, :leeway)) },
         nbf: ->(options) { Claims::NotBefore.new(leeway: options.dig(:nbf, :leeway)) },
@@ -15,10 +17,10 @@ module JWT
         crit: ->(options) { Claims::Crit.new(expected_crits: options[:crit]) },
         known_crit: ->(options) { Claims::KnownCrit.new(known_crits: options[:known_crit]) },
         required: ->(options) { Claims::Required.new(required_claims: options[:required]) },
-        numeric: ->(*)        { Claims::Numeric.new }
+        numeric: ->(*) { default_numeric }
       }.freeze
 
-      private_constant(:VERIFIERS)
+      private_constant(:EMPTY_OPTIONS, :VERIFIERS)
 
       class << self
         # @api private
@@ -44,19 +46,23 @@ module JWT
 
         private
 
+        def default_numeric
+          @default_numeric ||= Claims::Numeric.new.freeze
+        end
+
         def iterate_verifiers(*options)
           options.each do |element|
             if element.is_a?(Hash)
               element.each_key { |key| yield(key, element) }
             else
-              yield(element, {})
+              yield(element, EMPTY_OPTIONS)
             end
           end
         end
 
         def verify_one!(context, verifier, options)
           verifier_builder = VERIFIERS.fetch(verifier) { raise ArgumentError, "#{verifier} not a valid claim verifier" }
-          verifier_builder.call(options || {}).verify!(context: context)
+          verifier_builder.call(options || EMPTY_OPTIONS).verify!(context: context)
         end
       end
     end
