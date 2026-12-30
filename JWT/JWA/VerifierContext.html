@@ -189,7 +189,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#verify-instance_method" title="#verify (instance method)">#<strong>verify</strong>(*args, **kwargs)  &#x21d2; Object </a>
+      <a href="#verify-instance_method" title="#verify (instance method)">#<strong>verify</strong>(data:, signature:)  &#x21d2; Object </a>
     
 
     
@@ -320,7 +320,7 @@
       <div class="method_details first">
   <h3 class="signature first" id="verify-instance_method">
   
-    #<strong>verify</strong>(*args, **kwargs)  &#x21d2; <tt>Object</tt> 
+    #<strong>verify</strong>(data:, signature:)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -356,20 +356,24 @@
 22
 23
 24
-25</pre>
+25
+26
+27</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/jwt/jwa/verifier_context.rb', line 14</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kwargs'>kwargs</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_errors'>errors</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='label'>data:</span><span class='comma'>,</span> <span class='label'>signature:</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='op'>!</span><span class='op'>!</span><span class='ivar'>@jwa</span><span class='period'>.</span><span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='label'>data:</span> <span class='id identifier rubyid_data'>data</span><span class='comma'>,</span> <span class='label'>signature:</span> <span class='id identifier rubyid_signature'>signature</span><span class='comma'>,</span> <span class='label'>verification_key:</span> <span class='ivar'>@keys</span><span class='lbracket'>[</span><span class='int'>0</span><span class='rbracket'>]</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='ivar'>@keys</span><span class='period'>.</span><span class='id identifier rubyid_size'>size</span> <span class='op'>==</span> <span class='int'>1</span>
+
+  <span class='id identifier rubyid_first_error'>first_error</span> <span class='op'>=</span> <span class='kw'>nil</span>
   <span class='id identifier rubyid_verified'>verified</span> <span class='op'>=</span> <span class='ivar'>@keys</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='op'>|</span>
-    <span class='ivar'>@jwa</span><span class='period'>.</span><span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kwargs'>kwargs</span><span class='comma'>,</span> <span class='label'>verification_key:</span> <span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
+    <span class='ivar'>@jwa</span><span class='period'>.</span><span class='id identifier rubyid_verify'>verify</span><span class='lparen'>(</span><span class='label'>data:</span> <span class='id identifier rubyid_data'>data</span><span class='comma'>,</span> <span class='label'>signature:</span> <span class='id identifier rubyid_signature'>signature</span><span class='comma'>,</span> <span class='label'>verification_key:</span> <span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
   <span class='kw'>rescue</span> <span class='const'><span class='object_link'><a href="../VerificationError.html" title="JWT::VerificationError (class)">VerificationError</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="../IncorrectAlgorithm.html" title="JWT::IncorrectAlgorithm (class)">IncorrectAlgorithm</a></span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_e'>e</span>
-    <span class='id identifier rubyid_errors'>errors</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_e'>e</span>
+    <span class='id identifier rubyid_first_error'>first_error</span> <span class='op'>||=</span> <span class='id identifier rubyid_e'>e</span>
     <span class='kw'>false</span>
   <span class='kw'>end</span>
-  <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_errors'>errors</span><span class='period'>.</span><span class='id identifier rubyid_first'>first</span> <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_verified'>verified</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_errors'>errors</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+  <span class='id identifier rubyid_raise'>raise</span> <span class='id identifier rubyid_first_error'>first_error</span> <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_verified'>verified</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_first_error'>first_error</span>
 
   <span class='id identifier rubyid_verified'>verified</span>
 <span class='kw'>end</span></pre>
@@ -383,7 +387,7 @@
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 20:15:58 2026 by
+  Generated on Wed Dec 30 09:14:15 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-4.0.10).
 </div>

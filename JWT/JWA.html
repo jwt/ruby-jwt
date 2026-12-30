@@ -360,12 +360,12 @@
       <pre class="lines">
 
 
-78
 79
-80</pre>
+80
+81</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 78</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 79</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_algorithm_names'>algorithm_names</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_alg'>alg</span><span class='op'>|</span> <span class='id identifier rubyid_alg'>alg</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="JWA/SigningAlgorithm.html" title="JWT::JWA::SigningAlgorithm (module)">SigningAlgorithm</a></span></span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_alg'>alg</span><span class='period'>.</span><span class='id identifier rubyid_alg'>alg</span> <span class='op'>:</span> <span class='id identifier rubyid_alg'>alg</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span> <span class='rbrace'>}</span>
@@ -403,7 +403,6 @@
       <pre class="lines">
 
 
-39
 40
 41
 42
@@ -411,10 +410,11 @@
 44
 45
 46
-47</pre>
+47
+48</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 39</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 40</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_create_signer'>create_signer</span><span class='lparen'>(</span><span class='label'>algorithm:</span><span class='comma'>,</span> <span class='label'>key:</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_key'>key</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWK/KeyBase.html" title="JWT::JWK::KeyBase (class)">KeyBase</a></span></span><span class='rparen'>)</span>
@@ -458,7 +458,6 @@
       <pre class="lines">
 
 
-50
 51
 52
 53
@@ -467,20 +466,21 @@
 56
 57
 58
-59</pre>
+59
+60</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 50</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_create_verifiers'>create_verifiers</span><span class='lparen'>(</span><span class='label'>algorithms:</span><span class='comma'>,</span> <span class='label'>keys:</span><span class='comma'>,</span> <span class='label'>preferred_algorithm:</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_resolve_verifiers'>resolve_verifiers</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span> <span class='id identifier rubyid_keys'>keys</span><span class='comma'>,</span> <span class='id identifier rubyid_preferred_algorithm'>preferred_algorithm</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_keys'>keys</span><span class='period'>.</span><span class='id identifier rubyid_none?'>none?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWK/KeyBase.html" title="JWT::JWK::KeyBase (class)">KeyBase</a></span></span><span class='rparen'>)</span>
+
   <span class='id identifier rubyid_jwks'>jwks</span><span class='comma'>,</span> <span class='id identifier rubyid_other_keys'>other_keys</span> <span class='op'>=</span> <span class='id identifier rubyid_keys'>keys</span><span class='period'>.</span><span class='id identifier rubyid_partition'>partition</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_key'>key</span><span class='op'>|</span> <span class='id identifier rubyid_key'>key</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="JWK.html" title="JWT::JWK (module)">JWK</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="JWK/KeyBase.html" title="JWT::JWK::KeyBase (class)">KeyBase</a></span></span><span class='rparen'>)</span> <span class='rbrace'>}</span>
   <span class='id identifier rubyid_usable_jwks'>usable_jwks</span> <span class='op'>=</span> <span class='id identifier rubyid_jwks'>jwks</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_jwk'>jwk</span><span class='op'>|</span> <span class='id identifier rubyid_jwk_supports_algorithms?'>jwk_supports_algorithms?</span><span class='lparen'>(</span><span class='id identifier rubyid_jwk'>jwk</span><span class='comma'>,</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
 
   <span class='id identifier rubyid_validate_jwk_algorithms!'>validate_jwk_algorithms!</span><span class='lparen'>(</span><span class='id identifier rubyid_jwks'>jwks</span><span class='comma'>,</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="VerificationKeyError.html" title="JWT::VerificationKeyError (class)">VerificationKeyError</a></span></span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_usable_jwks'>usable_jwks</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_other_keys'>other_keys</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
-  <span class='id identifier rubyid_usable_jwks'>usable_jwks</span> <span class='op'>+</span> <span class='id identifier rubyid_resolve_and_sort'>resolve_and_sort</span><span class='lparen'>(</span><span class='label'>algorithms:</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span>
-                                 <span class='label'>preferred_algorithm:</span> <span class='id identifier rubyid_preferred_algorithm'>preferred_algorithm</span><span class='rparen'>)</span>
-                <span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_jwa'>jwa</span><span class='op'>|</span> <span class='const'><span class='object_link'><a href="JWA/VerifierContext.html" title="JWT::JWA::VerifierContext (class)">VerifierContext</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="JWA/VerifierContext.html#initialize-instance_method" title="JWT::JWA::VerifierContext#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>jwa:</span> <span class='id identifier rubyid_jwa'>jwa</span><span class='comma'>,</span> <span class='label'>keys:</span> <span class='id identifier rubyid_other_keys'>other_keys</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='id identifier rubyid_usable_jwks'>usable_jwks</span> <span class='op'>+</span> <span class='id identifier rubyid_resolve_verifiers'>resolve_verifiers</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span> <span class='id identifier rubyid_other_keys'>other_keys</span><span class='comma'>,</span> <span class='id identifier rubyid_preferred_algorithm'>preferred_algorithm</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -558,14 +558,14 @@
       <pre class="lines">
 
 
-71
 72
 73
 74
-75</pre>
+75
+76</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 71</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 72</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_jwk_supports_algorithms?'>jwk_supports_algorithms?</span><span class='lparen'>(</span><span class='id identifier rubyid_jwk'>jwk</span><span class='comma'>,</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_names'>names</span> <span class='op'>=</span> <span class='id identifier rubyid_algorithm_names'>algorithm_names</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span>
@@ -707,15 +707,17 @@
 33
 34
 35
-36</pre>
+36
+37</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 32</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_resolve_and_sort'>resolve_and_sort</span><span class='lparen'>(</span><span class='label'>algorithms:</span><span class='comma'>,</span> <span class='label'>preferred_algorithm:</span><span class='rparen'>)</span>
-  <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_alg'>alg</span><span class='op'>|</span> <span class='const'><span class='object_link'><a href="" title="JWT::JWA (module)">JWA</a></span></span><span class='period'>.</span><span class='id identifier rubyid_resolve'><span class='object_link'><a href="#resolve-class_method" title="JWT::JWA.resolve (method)">resolve</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_alg'>alg</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-                   <span class='period'>.</span><span class='id identifier rubyid_partition'>partition</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_alg'>alg</span><span class='op'>|</span> <span class='id identifier rubyid_alg'>alg</span><span class='period'>.</span><span class='id identifier rubyid_valid_alg?'>valid_alg?</span><span class='lparen'>(</span><span class='id identifier rubyid_preferred_algorithm'>preferred_algorithm</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-                   <span class='period'>.</span><span class='id identifier rubyid_flatten'>flatten</span>
+  <span class='id identifier rubyid_resolved'>resolved</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_alg'>alg</span><span class='op'>|</span> <span class='id identifier rubyid_resolve'>resolve</span><span class='lparen'>(</span><span class='id identifier rubyid_alg'>alg</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_resolved'>resolved</span> <span class='kw'>if</span> <span class='id identifier rubyid_resolved'>resolved</span><span class='period'>.</span><span class='id identifier rubyid_size'>size</span> <span class='op'>&lt;</span> <span class='int'>2</span>
+
+  <span class='id identifier rubyid_resolved'>resolved</span><span class='period'>.</span><span class='id identifier rubyid_partition'>partition</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_alg'>alg</span><span class='op'>|</span> <span class='id identifier rubyid_alg'>alg</span><span class='period'>.</span><span class='id identifier rubyid_valid_alg?'>valid_alg?</span><span class='lparen'>(</span><span class='id identifier rubyid_preferred_algorithm'>preferred_algorithm</span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_flatten'>flatten</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -763,16 +765,16 @@
       <pre class="lines">
 
 
-62
 63
 64
 65
 66
 67
-68</pre>
+68
+69</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/jwt/jwa.rb', line 63</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_validate_jwk_algorithms!'>validate_jwk_algorithms!</span><span class='lparen'>(</span><span class='id identifier rubyid_jwks'>jwks</span><span class='comma'>,</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='comma'>,</span> <span class='id identifier rubyid_error_class'>error_class</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_jwks'>jwks</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_jwk'>jwk</span><span class='op'>|</span> <span class='id identifier rubyid_jwk_supports_algorithms?'>jwk_supports_algorithms?</span><span class='lparen'>(</span><span class='id identifier rubyid_jwk'>jwk</span><span class='comma'>,</span> <span class='id identifier rubyid_algorithms'>algorithms</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
@@ -791,7 +793,7 @@
 </div>
 
       <div id="footer">
-  Generated on Tue Dec 29 20:15:57 2026 by
+  Generated on Wed Dec 30 09:14:14 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-4.0.10).
 </div>
