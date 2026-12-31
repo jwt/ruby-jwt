@@ -19,6 +19,8 @@ module JWT
         raise_sign_error!("payload algorithm is #{alg} but #{key_algorithm} signing key was provided") if alg != key_algorithm
 
         asn1_to_raw(signing_key.dsa_sign_asn1(OpenSSL::Digest.new(digest).digest(data)), signing_key)
+      rescue OpenSSL::PKey::PKeyError => e
+        raise_sign_error!("Signing failed: #{e.message}")
       end
 
       def verify(data:, signature:, verification_key:)

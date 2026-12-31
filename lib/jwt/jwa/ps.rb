@@ -17,6 +17,8 @@ module JWT
         raise_sign_error!("The key length must be greater than or equal to #{min_key_bits} bits") if signing_key.n.num_bits < min_key_bits
 
         signing_key.sign_pss(digest_algorithm, data, salt_length: :digest, mgf1_hash: digest_algorithm)
+      rescue OpenSSL::PKey::PKeyError => e
+        raise_sign_error!("Signing failed: #{e.message}")
       end
 
       def verify(data:, signature:, verification_key:)

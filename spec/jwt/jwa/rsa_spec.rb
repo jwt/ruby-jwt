@@ -71,6 +71,16 @@ RSpec.describe JWT::JWA::Rsa do
         end.to raise_error(JWT::EncodeError, 'The given key is not a private key')
       end
     end
+
+    context 'when OpenSSL fails to sign' do
+      it 'raises a JWT::EncodeError' do
+        allow(rsa_key).to receive(:sign).and_raise(OpenSSL::PKey::PKeyError, 'provider failure')
+
+        expect do
+          rsa_instance.sign(data: data, signing_key: rsa_key)
+        end.to raise_error(JWT::EncodeError, 'Signing failed: provider failure')
+      end
+    end
   end
 
   describe '#verify' do

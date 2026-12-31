@@ -152,5 +152,15 @@ RSpec.describe JWT::JWA::Ecdsa do
         end.to raise_error(JWT::EncodeError, 'payload algorithm is ES256 but ES384 signing key was provided')
       end
     end
+
+    context 'when OpenSSL fails to sign' do
+      it 'raises a JWT::EncodeError' do
+        allow(ecdsa_key).to receive(:dsa_sign_asn1).and_raise(OpenSSL::PKey::PKeyError, 'provider failure')
+
+        expect do
+          instance.sign(data: data, signing_key: ecdsa_key)
+        end.to raise_error(JWT::EncodeError, 'Signing failed: provider failure')
+      end
+    end
   end
 end
