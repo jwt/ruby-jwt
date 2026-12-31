@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.6.1](https://github.com/jwt/ruby-jwt/compare/v3.6.0...v3.6.1) (2026-12-31)
+
+
+### Fixes and enhancements
+
+* don't write kid_generator into the caller's JWK options ([#867](https://github.com/jwt/ruby-jwt/issues/867)) (@EZA2405) ([ceba8cf](https://github.com/jwt/ruby-jwt/commit/ceba8cfce6df09237d556a2dec4bdf4278eaf100))
+* Raise JWT::MalformedTokenError when an unencoded payload is empty or missing ([#871](https://github.com/jwt/ruby-jwt/issues/871)) (@RahifMansoor) ([c804d34](https://github.com/jwt/ruby-jwt/commit/c804d34a24d959597d6ead1dedfbf01256647281))
+* reduce allocations in JWT encode and decode hot paths ([#861](https://github.com/jwt/ruby-jwt/issues/861)) ([@estevecastells](https://github.com/estevecastells)) ([8bda4d5](https://github.com/jwt/ruby-jwt/commit/8bda4d566bb250336fb7b859ad4971ab4bcbce48))
+* Rescue OpenSSL::PKey::PKeyError in JWA::Rsa#sign, JWA::Ps#sign, and JWA::Ecdsa#sign ([#874](https://github.com/jwt/ruby-jwt/issues/874)) ([@koheitakahashi](https://github.com/koheitakahashi)) ([53b8df7](https://github.com/jwt/ruby-jwt/commit/53b8df7eb21e1cfd84b488f0f8af5d171723a05d))
+
 ## [3.6.0](https://github.com/jwt/ruby-jwt/compare/v3.5.0...v3.6.0) (2026-12-28)
 
 
