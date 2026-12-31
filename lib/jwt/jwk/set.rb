@@ -82,14 +82,13 @@ module JWT
 
       def keys_from_hash(jwks)
         keys = jwks.fetch(:keys) { jwks.fetch('keys', nil) }
-        return [] if keys.nil?
-        return keys if keys.is_a?(Array)
+        raise JWT::JWKError, "JWKS 'keys' cannot be a #{keys.class}" if keys.is_a?(String) || keys.is_a?(Hash)
 
-        raise JWT::JWKError, 'JWKS "keys" must be an Array'
+        keys
       end
 
       def build_supported_keys(keys, options)
-        keys.each_with_object([]) do |key, arr|
+        [*keys].each_with_object([]) do |key, arr|
           arr << JWT::JWK.new(key, nil, options)
         rescue JWT::UnsupportedKeyType
           nil
