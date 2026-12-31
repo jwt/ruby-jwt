@@ -90,6 +90,28 @@ RSpec.describe JWT::JWA::Ps do
         end
       end
     end
+
+    context 'when OpenSSL fails to sign' do
+      it 'raises a JWT::EncodeError' do
+        allow(rsa_key).to receive(:sign_pss).and_raise(OpenSSL::PKey::PKeyError, 'provider failure')
+
+        expect do
+          ps256_instance.sign(data: data, signing_key: rsa_key)
+        end.to raise_error(JWT::EncodeError, 'Signing failed: provider failure')
+      end
+
+      context 'when the key is too short for PS512 PSS padding' do
+        before { JWT.configuration.rsa_min_key_bits = 1024 }
+
+        it 'raises a JWT::EncodeError' do
+          short_key = OpenSSL::PKey::RSA.generate(1024)
+
+          expect do
+            ps512_instance.sign(data: data, signing_key: short_key)
+          end.to raise_error(JWT::EncodeError, /\ASigning failed: /)
+        end
+      end
+    end
   end
 
   describe '#verify' do
