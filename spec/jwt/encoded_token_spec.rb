@@ -29,6 +29,24 @@ RSpec.describe JWT::EncodedToken do
           expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
         end
       end
+
+      context 'when the signature is also empty' do
+        let(:encoded_token) do
+          JWT::Token.new(payload: payload).tap do |t|
+            t.detach_payload!
+            t.sign!(algorithm: 'none', key: nil)
+          end.jwt
+        end
+
+        it 'keeps the empty payload and signature segments' do
+          expect(token.encoded_payload).to eq('')
+          expect(token.encoded_signature).to eq('')
+        end
+
+        it 'raises decode error' do
+          expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+        end
+      end
     end
 
     context 'when payload is not encoded and the b64 crit is enabled' do
@@ -38,6 +56,43 @@ RSpec.describe JWT::EncodedToken do
 
       it 'handles the payload encoding' do
         expect(token.unverified_payload).to eq({ 'foo' => 'bar' })
+      end
+
+      context 'when encoded_payload is cleared to nil' do
+        before { token.encoded_payload = nil }
+
+        it 'raises JWT::MalformedTokenError' do
+          expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+        end
+      end
+    end
+
+    context 'when payload is not encoded and missing or empty' do
+      let(:unencoded_header) { JWT::Base64.url_encode(JWT::JSON.generate('alg' => 'none', 'b64' => false, 'crit' => ['b64'])) }
+
+      ['..', '.', ''].each do |suffix|
+        context "with suffix #{suffix.inspect}" do
+          let(:encoded_token) { "#{unencoded_header}#{suffix}" }
+
+          it 'raises JWT::MalformedTokenError from #unverified_payload' do
+            expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+          end
+
+          it 'raises JWT::MalformedTokenError from #verify_claims!' do
+            expect { token.verify_claims! }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+          end
+
+          it 'returns false from #valid_claims? and reports the error in #claim_errors' do
+            expect(token.valid_claims?).to be(false)
+            expect(token.claim_errors.map(&:message)).to eq(['Encoded payload is empty'])
+          end
+        end
+      end
+
+      it 'returns false from #valid? for a three-segment none token with an empty payload' do
+        token = described_class.new("#{unencoded_header}..")
+
+        expect(token.valid?(signature: { algorithm: 'none', key: '' })).to be(false)
       end
     end
 

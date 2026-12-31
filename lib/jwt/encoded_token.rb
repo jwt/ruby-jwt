@@ -44,7 +44,7 @@ module JWT
       @signature_verified = false
       @claims_verified    = false
 
-      @encoded_header, @encoded_payload, @encoded_signature = jwt.split('.')
+      @encoded_header, @encoded_payload, @encoded_signature = jwt.split('.', 4)
     end
 
     # Returns the decoded signature of the JWT token.
@@ -218,9 +218,10 @@ module JWT
     end
 
     def decode_payload
-      raise JWT::MalformedTokenError, 'Encoded payload is empty' if encoded_payload == ''
+      unencoded = unencoded_payload?
+      raise JWT::MalformedTokenError, 'Encoded payload is empty' if encoded_payload.nil? || encoded_payload.empty?
 
-      if unencoded_payload?
+      if unencoded
         Claims::Verifier.verify!(ClaimsContext.new(self), crit: ['b64'])
         return parser.parse_unencoded(encoded_payload)
       end
