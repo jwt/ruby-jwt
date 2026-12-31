@@ -1414,6 +1414,13 @@ RSpec.describe JWT do
           JWT.decode(unencoded_token(%w[b64 urn:example:must-understand]), secret, true, algorithm: 'HS256', known_crit: [])
         end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
       end
+
+      it 'raises JWT::MalformedTokenError when the unencoded payload segment is empty' do
+        header = JWT::Base64.url_encode(JWT::JSON.generate('alg' => 'HS256', 'b64' => false, 'crit' => ['b64']))
+
+        expect { JWT.decode("#{header}..", nil, false) }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+        expect { JWT.decode("#{header}.", nil, false) }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+      end
     end
   end
 

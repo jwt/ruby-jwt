@@ -44,7 +44,7 @@ module JWT
       @signature_verified = false
       @claims_verified    = false
 
-      @encoded_header, @encoded_payload, @encoded_signature = jwt.split('.')
+      @encoded_header, @encoded_payload, @encoded_signature = jwt.split('.', -1)
     end
 
     # Returns the decoded signature of the JWT token.

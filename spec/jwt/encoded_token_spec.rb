@@ -41,6 +41,35 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when payload is not encoded and the payload segment is empty or missing' do
+      let(:unencoded_header) { JWT::Base64.url_encode('{"alg":"HS256","b64":false,"crit":["b64"]}') }
+
+      it 'raises JWT::MalformedTokenError when payload and signature are empty' do
+        token = described_class.new("#{unencoded_header}..")
+
+        expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+      end
+
+      it 'raises JWT::MalformedTokenError when payload is empty and signature is omitted' do
+        token = described_class.new("#{unencoded_header}.")
+
+        expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Encoded payload is empty')
+      end
+
+      it 'raises JWT::MalformedTokenError when only the header segment is present' do
+        token = described_class.new(unencoded_header)
+
+        expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Invalid segment encoding')
+      end
+
+      it 'raises JWT::MalformedTokenError when encoded_payload is set to nil' do
+        token = described_class.new("#{unencoded_header}.{\"foo\":\"bar\"}.signature")
+        token.encoded_payload = nil
+
+        expect { token.unverified_payload }.to raise_error(JWT::MalformedTokenError, 'Invalid segment encoding')
+      end
+    end
+
     context 'when token is the empty string' do
       let(:encoded_token) { '' }
 
@@ -241,6 +270,14 @@ RSpec.describe JWT::EncodedToken do
 
   describe '#signature' do
     it { expect(token.signature).to be_a(String) }
+  end
+
+  describe '#encoded_signature' do
+    it 'returns an empty string for an unsigned token with a trailing dot' do
+      none_token = JWT.encode(payload, nil, 'none')
+
+      expect(described_class.new(none_token).encoded_signature).to eq('')
+    end
   end
 
   describe '#signing_input' do

@@ -18,7 +18,7 @@ module JWT
       end
 
       def parse_unencoded(segment)
-        parse(segment)
+        parse(segment || '')
       end
 
       def parse(segment)
