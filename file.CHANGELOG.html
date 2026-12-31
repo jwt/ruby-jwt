@@ -60,6 +60,14 @@
       </div>
 
       <div id="content"><div id='filecontents'><h1 id="Changelog">Changelog</h1>
+<h2 id="_3_6_1__https___github_com_jwt_ruby_jwt_compare_v3_6_0___v3_6_1___2026_12_31_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.6.0...v3.6.1">3.6.1</a> (2026-12-31)</h2>
+<h3 id="Fixes_and_enhancements">Fixes and enhancements</h3>
+<ul>
+<li>don't write kid_generator into the caller's JWK options (<a href="https://github.com/jwt/ruby-jwt/issues/867">#867</a>) (@EZA2405) (<a href="https://github.com/jwt/ruby-jwt/commit/ceba8cfce6df09237d556a2dec4bdf4278eaf100">ceba8cf</a>)</li>
+<li>Raise JWT::MalformedTokenError when an unencoded payload is empty or missing (<a href="https://github.com/jwt/ruby-jwt/issues/871">#871</a>) (@RahifMansoor) (<a href="https://github.com/jwt/ruby-jwt/commit/c804d34a24d959597d6ead1dedfbf01256647281">c804d34</a>)</li>
+<li>reduce allocations in JWT encode and decode hot paths (<a href="https://github.com/jwt/ruby-jwt/issues/861">#861</a>) (<a href="https://github.com/estevecastells">@estevecastells</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/8bda4d566bb250336fb7b859ad4971ab4bcbce48">8bda4d5</a>)</li>
+<li>Rescue OpenSSL::PKey::PKeyError in JWA::Rsa#sign, JWA::Ps#sign, and JWA::Ecdsa#sign (<a href="https://github.com/jwt/ruby-jwt/issues/874">#874</a>) (<a href="https://github.com/koheitakahashi">@koheitakahashi</a>) (<a href="https://github.com/jwt/ruby-jwt/commit/53b8df7eb21e1cfd84b488f0f8af5d171723a05d">53b8df7</a>)</li>
+</ul>
 <h2 id="_3_6_0__https___github_com_jwt_ruby_jwt_compare_v3_5_0___v3_6_0___2026_12_28_"><a href="https://github.com/jwt/ruby-jwt/compare/v3.5.0...v3.6.0">3.6.0</a> (2026-12-28)</h2>
 <h3 id="Features">Features</h3>
 <ul>
@@ -1057,7 +1065,7 @@
 </ul></div></div>
 
       <div id="footer">
-  Generated on Thu Dec 31 12:44:27 2026 by
+  Generated on Thu Dec 31 12:59:29 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-4.0.10).
 </div>
