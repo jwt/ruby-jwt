@@ -139,6 +139,41 @@ RSpec.describe JWT::JWK::Set do
       expect { described_class.new(jwks) }.to raise_error(JWT::JWKError, /Key format is invalid for RSA/)
     end
 
+    it 'returns an empty set for a hash without keys or with nil keys' do
+      expect(described_class.new({}).keys).to eql([])
+      expect(described_class.new({ keys: nil }).keys).to eql([])
+      expect(described_class.new({ 'keys' => nil }).keys).to eql([])
+    end
+
+    it 'handles hashes containing non-symbolizable keys' do
+      key_hash = { kty: 'oct', k: Base64.strict_encode64('testkey') }
+      jwk = JWT::JWK.new(key_hash)
+
+      expect(described_class.new({ 1 => 'extra', keys: [key_hash] }).keys).to eql([jwk])
+      expect(described_class.new({ 1 => 'extra' }).keys).to eql([])
+    end
+
+    it 'prefers the symbol :keys entry over the string "keys" entry' do
+      key_hash = { kty: 'oct', k: Base64.strict_encode64('testkey') }
+      jwk = JWT::JWK.new(key_hash)
+
+      expect(described_class.new({ 'keys' => 'not-an-array', keys: [key_hash] }).keys).to eql([jwk])
+      expect { described_class.new({ keys: 'not-an-array', 'keys' => [key_hash] }) }.to raise_error(JWT::JWKError, 'JWKS "keys" must be an Array')
+    end
+
+    [
+      'not-an-array',
+      { kty: 'oct', k: Base64.strict_encode64('testkey') },
+      123,
+      true,
+      false
+    ].each do |invalid_keys|
+      it "raises JWT::JWKError when keys is #{invalid_keys.class}" do
+        expect { described_class.new({ keys: invalid_keys }) }.to raise_error(JWT::JWKError, 'JWKS "keys" must be an Array')
+        expect { described_class.new({ 'keys' => invalid_keys }) }.to raise_error(JWT::JWKError, 'JWKS "keys" must be an Array')
+      end
+    end
+
     it 'raises an error on invalid inputs' do
       expect { described_class.new(42) }.to raise_error(ArgumentError)
     end

@@ -17,7 +17,7 @@ module JWT
                 when nil               then []
                 when JWT::JWK::Set     then jwks.keys.dup
                 when JWT::JWK::KeyBase then [jwks]
-                when Hash              then build_supported_keys(jwks.transform_keys(&:to_sym)[:keys], options)
+                when Hash              then build_supported_keys(keys_from_hash(jwks), options)
                 when Array             then build_supported_keys(jwks, options)
                 else raise ArgumentError, 'Can only create new JWKS from Hash, Array and JWK'
                 end
@@ -80,8 +80,16 @@ module JWT
 
       private
 
+      def keys_from_hash(jwks)
+        keys = jwks.fetch(:keys) { jwks.fetch('keys', nil) }
+        return [] if keys.nil?
+        return keys if keys.is_a?(Array)
+
+        raise JWT::JWKError, 'JWKS "keys" must be an Array'
+      end
+
       def build_supported_keys(keys, options)
-        [*keys].each_with_object([]) do |key, arr|
+        keys.each_with_object([]) do |key, arr|
           arr << JWT::JWK.new(key, nil, options)
         rescue JWT::UnsupportedKeyType
           nil
