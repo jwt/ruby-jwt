@@ -105,7 +105,7 @@ module JWT
       def keypair_components(ec_keypair)
         crv, pack_format = case ec_keypair.group.curve_name
                            when 'prime256v1' then %w[P-256 xa32a32]
-                           when 'secp256k1' then %w[P-256K xa32a32]
+                           when 'secp256k1' then %w[secp256k1 xa32a32]
                            when 'secp384r1' then %w[P-384 xa48a48]
                            when 'secp521r1' then %w[P-521 xa66a66]
                            else
