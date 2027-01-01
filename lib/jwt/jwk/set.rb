@@ -82,9 +82,10 @@ module JWT
 
       def keys_from_hash(jwks)
         keys = jwks.fetch(:keys) { jwks.fetch('keys', nil) }
-        raise JWT::JWKError, "JWKS 'keys' cannot be a #{keys.class}" if keys.is_a?(String) || keys.is_a?(Hash)
+        return if keys.nil?
+        return keys if keys.is_a?(JWT::JWK::KeyBase) || (keys.is_a?(Enumerable) && !keys.is_a?(Hash))
 
-        keys
+        raise JWT::JWKError, "JWKS 'keys' cannot be a #{keys.class}"
       end
 
       def build_supported_keys(keys, options)

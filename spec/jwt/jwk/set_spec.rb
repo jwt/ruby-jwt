@@ -176,18 +176,14 @@ RSpec.describe JWT::JWK::Set do
       'not-an-array',
       '',
       {},
-      { kty: 'oct', k: Base64.strict_encode64('testkey') }
+      { kty: 'oct', k: Base64.strict_encode64('testkey') },
+      123,
+      true,
+      false
     ].each do |invalid_keys|
       it "raises JWT::JWKError when keys is #{invalid_keys.inspect}" do
         expect { described_class.new({ keys: invalid_keys }) }.to raise_error(JWT::JWKError, "JWKS 'keys' cannot be a #{invalid_keys.class}")
         expect { described_class.new({ 'keys' => invalid_keys }) }.to raise_error(JWT::JWKError, "JWKS 'keys' cannot be a #{invalid_keys.class}")
-      end
-    end
-
-    [123, true, false].each do |invalid_keys|
-      it "raises JWT::JWKError when keys is #{invalid_keys.class}" do
-        expect { described_class.new({ keys: invalid_keys }) }.to raise_error(JWT::JWKError)
-        expect { described_class.new({ 'keys' => invalid_keys }) }.to raise_error(JWT::JWKError)
       end
     end
 
