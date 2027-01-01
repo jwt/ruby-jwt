@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.2](https://github.com/jwt/ruby-jwt/compare/v3.6.1...v3.6.2) (2027-01-01)
+
+
+### Fixes and enhancements
+
+* Reject invalid JWKS keys values in JWT::JWK::Set.new ([#873](https://github.com/jwt/ruby-jwt/issues/873)) ([@koheitakahashi](https://github.com/koheitakahashi)) ([5958d7c](https://github.com/jwt/ruby-jwt/commit/5958d7c024eb230d7c0a953dc86f666889faf361))
+
 ## [3.6.1](https://github.com/jwt/ruby-jwt/compare/v3.6.0...v3.6.1) (2026-12-31)
 
 
