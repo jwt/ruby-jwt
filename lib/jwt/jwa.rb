@@ -52,9 +52,12 @@ module JWT
         return resolve_verifiers(algorithms, keys, preferred_algorithm) if keys.none?(JWK::KeyBase)
 
         jwks, other_keys = keys.partition { |key| key.is_a?(JWK::KeyBase) }
-        usable_jwks = jwks.select { |jwk| jwk_supports_algorithms?(jwk, algorithms) }
+        usable_jwks = jwks.select { |jwk| usable_jwk?(jwk, algorithms) }
 
-        validate_jwk_algorithms!(jwks, algorithms, VerificationKeyError) if usable_jwks.empty? && other_keys.empty?
+        if usable_jwks.empty? && other_keys.empty?
+          jwks.each(&:jwa) # Raises the JWT::JWKError of a JWK that has no algorithm
+          validate_jwk_algorithms!(jwks, algorithms, VerificationKeyError)
+        end
 
         usable_jwks + resolve_verifiers(algorithms, other_keys, preferred_algorithm)
       end
@@ -66,6 +69,17 @@ module JWT
         labels = Array(algorithms).map { |alg| (alg.alg if alg.is_a?(SigningAlgorithm)) || alg.to_s }
 
         raise error_class, "Provided JWKs do not support one of the specified algorithms: #{labels.join(', ')}"
+      end
+
+      # A JWK without an algorithm, like an RSA JWK without alg, can't verify a
+      # signature, so it is skipped like a JWK for another algorithm.
+      #
+      # @api private
+      def usable_jwk?(jwk, algorithms)
+        jwk.jwa
+        jwk_supports_algorithms?(jwk, algorithms)
+      rescue JWKError
+        false
       end
 
       # @api private

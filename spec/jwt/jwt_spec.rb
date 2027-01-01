@@ -445,6 +445,24 @@ RSpec.describe JWT do
           end.to raise_error(JWT::VerificationError, 'Signature verification failed')
         end
       end
+
+      context 'when the keys include a JWK without an alg' do
+        let(:jwk_without_alg) { JWT::JWK.new(test_pkey('rsa-2048-wrong-public.pem')) }
+
+        it 'verifies the signature with the JWK for the algorithm of the token' do
+          expect(JWT.decode(token, [jwk_without_alg, jwk], true, { algorithm: 'RS256' }).first).to eq(payload)
+        end
+
+        it 'verifies the signature with JWKs returned by the key finder' do
+          expect(JWT.decode(token, nil, true, { algorithm: 'RS256' }) { [jwk_without_alg, jwk] }.first).to eq(payload)
+        end
+
+        it 'raises JWT::JWKError when no other key is given' do
+          expect do
+            JWT.decode(token, jwk_without_alg, true, { algorithm: 'RS256' })
+          end.to raise_error(JWT::JWKError, 'Could not resolve the JWA, the "alg" parameter is missing')
+        end
+      end
     end
 
     context 'when a public key in PEM is one of the keys and HMAC is allowed' do
