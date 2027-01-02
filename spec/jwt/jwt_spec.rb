@@ -1361,8 +1361,10 @@ RSpec.describe JWT do
   context 'when the crit header lists an extension' do
     let(:token) { JWT.encode(payload, secret, 'HS256', { crit: ['urn:example:must-understand'], 'urn:example:must-understand' => true }) }
 
-    it 'decodes the token when known_crit is not given' do
-      expect(JWT.decode(token, secret, true, algorithm: 'HS256').first).to eq(payload)
+    it 'raises JWT::InvalidCritError when known_crit is not given' do
+      expect do
+        JWT.decode(token, secret, true, algorithm: 'HS256')
+      end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
     end
 
     it 'decodes the token when known_crit lists the extension' do
@@ -1393,8 +1395,10 @@ RSpec.describe JWT do
       expect(JWT.decode(token, nil, false, known_crit: []).first).to eq(payload)
     end
 
-    it 'does not check the crit header when known_crit is nil' do
-      expect(JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: nil).first).to eq(payload)
+    it 'treats known_crit: nil as an empty list' do
+      expect do
+        JWT.decode(token, secret, true, algorithm: 'HS256', known_crit: nil)
+      end.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:must-understand')
     end
 
     context 'when the payload is not base64url-encoded' do

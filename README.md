@@ -737,30 +737,32 @@ JWT.decode(token, hmac_secret, true, { required_claims: ['exp'], algorithm: 'HS2
 
 ### Critical header parameters
 
-The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand. Which extensions your application understands is up to you, so ruby-jwt only rejects unknown extensions when you give the `known_crit` option. `JWT::InvalidCritError` is then raised if `crit` lists anything other than those extensions, or isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
+The `crit` header lists extensions that the recipient must understand. [RFC 7515](https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.11) says to reject a token whose `crit` lists an extension the recipient doesn't understand, so ruby-jwt raises `JWT::InvalidCritError` for such a token when it verifies the claims. The same error is raised if `crit` isn't an array of strings. `b64` is always known, because ruby-jwt supports it.
+
+Which other extensions your application understands is up to you. List them in the `known_crit` option:
 
 ```ruby
 encoded_token = JWT::EncodedToken.new(token)
 encoded_token.verify_signature!(algorithm: 'HS256', key: hmac_secret)
 
 # Rejects every extension except b64
-encoded_token.verify_claims!({ known_crit: [] }, :exp)
+encoded_token.verify_claims!(:exp)
 
 # Also accepts the extensions your application understands
 encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)
 ```
 
-Claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
+Without `known_crit`, the `crit` header is checked before the claims you list. With it, claims are checked in the order you list them, so put `known_crit` first to check the `crit` header before the payload claims.
 
-`JWT.decode` takes the same `known_crit` option and checks it before the payload claims:
+`JWT.decode` takes the same `known_crit` option and checks the `crit` header before the payload claims:
 
 ```ruby
-JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: [] })
+JWT.decode(token, hmac_secret, true, { algorithm: 'HS256', known_crit: ['urn:example:my-extension'] })
 ```
 
-In `JWT.decode`, leaving out `known_crit` or setting it to `nil` turns the check off. In `verify_claims!`, `known_crit: nil` is the same as `known_crit: []`.
+Leaving out `known_crit`, or setting it to `nil`, is the same as `known_crit: []`.
 
-`JWT::EncodedNestedToken#verify!` checks `known_crit` on every layer, not only on the innermost token.
+`JWT::EncodedNestedToken#verify!` checks the `crit` header on every layer, not only on the innermost token.
 
 ### X.509 certificates in x5c header
 

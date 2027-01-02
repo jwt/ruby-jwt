@@ -175,6 +175,9 @@ module JWT
     end
 
     # Verifies the claims of the token.
+    #
+    # The crit header is checked too, whatever claims are given: a token whose crit header lists an
+    # extension other than `b64` is rejected, unless the `known_crit` option lists that extension.
     # @param options [Array<Symbol>, Hash] the claims to verify. By default, it checks the 'exp' claim.
     # @raise [JWT::ClaimValidationError] if the claims are invalid.
     # @raise [JWT::MalformedTokenError] if the payload cannot be decoded, which happens before any claim is validated.
@@ -211,10 +214,12 @@ module JWT
 
     private
 
+    # The crit header is checked whatever claims are given, with no known extensions unless known_crit lists them.
     def claims_options(options)
-      return DEFAULT_CLAIMS if options.first.nil?
+      options = DEFAULT_CLAIMS if options.first.nil?
+      return options if options.any? { |option| option == :known_crit || (option.is_a?(Hash) && option.key?(:known_crit)) }
 
-      options
+      [:known_crit, *options]
     end
 
     def decode_payload

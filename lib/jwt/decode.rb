@@ -73,8 +73,7 @@ module JWT
     end
 
     def verify_known_crit
-      known_crit = @options[:known_crit]
-      token.verify_claims!(known_crit: known_crit) if known_crit
+      token.verify_claims!(known_crit: @options[:known_crit])
     end
 
     def verify_algo
