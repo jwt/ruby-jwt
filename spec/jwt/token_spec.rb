@@ -86,6 +86,16 @@ RSpec.describe JWT::Token do
       end
     end
 
+    context 'when the payload changes after the signing input was read' do
+      it 'signs the current payload' do
+        token.signing_input
+        payload['pay'] = 'changed'
+        token.sign!(algorithm: 'HS256', key: 'secret')
+
+        expect(JWT.decode(token.jwt, 'secret', true, algorithm: 'HS256')).to eq([{ 'pay' => 'changed' }, { 'alg' => 'HS256' }])
+      end
+    end
+
     context 'when the encoded header was read before signing' do
       let(:header) { { 'kid' => 'my-key' } }
 

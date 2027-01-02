@@ -102,13 +102,14 @@ module JWT
 
       begin
         header.merge!(signer.jwa.header) { |_key, old, _new| old }
-        # The header or signing input may have been read before signing, so encode the final header again
-        @encoded_header = @signing_input = nil
+        # The header, payload or signing input may have been read before signing,
+        # and the payload may have changed since, so encode the final token again
+        @encoded_header = @encoded_payload = @signing_input = nil
         @signature = signer.sign(data: signing_input)
       rescue StandardError
         # Leave the token as it was, so it can be signed again, for example with another key or algorithm
         header.replace(unsigned_header)
-        @encoded_header = @signing_input = nil
+        @encoded_header = @encoded_payload = @signing_input = nil
         raise
       end
 
