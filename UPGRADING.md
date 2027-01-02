@@ -8,6 +8,15 @@ Exporting a secp256k1 key as a JWK now gives `crv: "secp256k1"`, the name regist
 - With `kid_generator_type = :rfc7638_thumbprint`, a secp256k1 key exported from OpenSSL gets a new `kid`, because the curve name is part of the thumbprint. If tokens in use carry the old `kid`, pass it explicitly: `JWT::JWK.new(key, kid: old_kid)`. The default `kid` generator is not affected.
 - A JWK compares `crv`, so `JWT::JWK.new(key)` is no longer equal to the same key imported from a stored `P-256K` export, although the `kid` can be the same, and `JWT::JWK::Set#include?` does not find one by the other. Import the stored key with the new name, `JWT::JWK.new(stored.merge('crv' => 'secp256k1'))` (use `crv:` if the Hash has symbol keys), or compare by `kid`.
 
+## The crit header is checked by default
+
+A token whose `crit` header lists an extension is now rejected with `JWT::InvalidCritError`, unless the extension is `b64` or is listed in the `known_crit` option. A `crit` header that isn't a non-empty array of strings is rejected too. Tokens without a `crit` header are not affected.
+
+The check runs in `JWT.decode`, in `verify_claims!`, `valid_claims?` and `claim_errors` of `JWT::EncodedToken` whatever claims are given, and on every layer of a `JWT::EncodedNestedToken`.
+
+- If your application understands a critical extension, list it: `JWT.decode(token, key, true, algorithm: 'HS256', known_crit: ['urn:example:my-extension'])` or `encoded_token.verify_claims!({ known_crit: ['urn:example:my-extension'] }, :exp)`.
+- In `JWT.decode`, `known_crit: nil` no longer turns the check off. It now means the same as `known_crit: []`.
+
 # Upgrading ruby-jwt to >= 3.5.0
 
 ## Deprecation warnings

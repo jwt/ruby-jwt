@@ -716,6 +716,35 @@ RSpec.describe JWT::EncodedToken do
       end
     end
 
+    context 'when known_crit is not passed' do
+      let(:header) { { 'crit' => ['urn:example:ext'], 'urn:example:ext' => true } }
+
+      it 'rejects a crit header that lists an extension' do
+        expect { token.verify_claims! }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:ext')
+      end
+
+      it 'rejects it whatever claims are given' do
+        expect { token.verify_claims!(:exp, nbf: { leeway: 1 }) }.to raise_error(JWT::InvalidCritError, 'Crit header contains unknown extensions: urn:example:ext')
+      end
+
+      it 'is reflected by claim_errors, valid_claims? and valid?' do
+        expect(token.claim_errors.map(&:message)).to eq(['Crit header contains unknown extensions: urn:example:ext'])
+        expect(token.valid_claims?(:exp)).to be(false)
+        expect(token.valid?(signature: { algorithm: 'HS256', key: 'secret' })).to be(false)
+      end
+
+      context 'when crit only lists b64' do
+        let(:header) { { 'crit' => ['b64'], 'b64' => true } }
+
+        it 'accepts the token, because the gem supports b64' do
+          token.verify_signature!(algorithm: 'HS256', key: 'secret')
+
+          expect { token.verify_claims! }.not_to raise_error
+          expect(token.payload).to eq(payload)
+        end
+      end
+    end
+
     context 'when known_crit is passed' do
       let(:header) { { 'crit' => ['urn:example:ext'], 'urn:example:ext' => true } }
 
@@ -805,7 +834,7 @@ RSpec.describe JWT::EncodedToken do
     end
 
     context 'when header contains crits header' do
-      let(:header) { { crit: ['b64'] } }
+      let(:header) { { crit: ['b64'], b64: true } }
 
       context 'when expected crits are missing' do
         it 'raises an error' do

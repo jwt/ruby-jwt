@@ -35,7 +35,7 @@ module JWT
     # @param max_depth [Integer] maximum number of layers, including the innermost JWT.
     # @param keys [Array<Hash>] key configuration per nesting level (outermost to innermost).
     # @param claims [Array<Symbol>, Hash, nil] claim verification options for the innermost token.
-    #   The `known_crit` option is checked on every layer, because each layer has its own crit header.
+    #   The crit header is checked on every layer, with the `known_crit` option if it is given, because each layer has its own crit header.
     # @return [Array<JWT::EncodedToken>] verified tokens from outermost to innermost.
     def verify!(keys:, claims: nil, max_depth: MAX_DEPTH)
       verify_signatures!(keys: keys, max_depth: max_depth)
@@ -70,7 +70,7 @@ module JWT
     # Verifies claims of the innermost token after signatures have been verified.
     #
     # @param claims [Array<Symbol>, Hash, nil] claim verification options for the innermost token.
-    #   The `known_crit` option is checked on every layer, because each layer has its own crit header.
+    #   The crit header is checked on every layer, with the `known_crit` option if it is given, because each layer has its own crit header.
     # @return [Array<JWT::EncodedToken>] verified tokens from outermost to innermost.
     def verify_claims!(claims: nil)
       raise JWT::TokenError, 'Verify nested token signatures before verifying claims' unless tokens
@@ -105,9 +105,10 @@ module JWT
     end
 
     def known_crit_options(claims)
-      (claims.is_a?(Array) ? claims : [claims]).select do |option|
+      options = (claims.is_a?(Array) ? claims : [claims]).select do |option|
         option == :known_crit || (option.is_a?(Hash) && option.key?(:known_crit))
       end
+      options.empty? ? [:known_crit] : options
     end
 
     def validate_depth!(max_depth)

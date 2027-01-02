@@ -68,6 +68,8 @@ RSpec.describe JWT::EncodedNestedToken do
       end
 
       [
+        nil,
+        [:exp],
         { known_crit: [] },
         [:exp, { known_crit: [] }],
         [:known_crit],
@@ -86,13 +88,9 @@ RSpec.describe JWT::EncodedNestedToken do
         expect(tokens.last.payload).to eq(inner_payload)
       end
 
-      it 'does not check the crit header when known_crit is not given' do
-        expect(described_class.new(nested_jwt).verify!(keys: keys).last.payload).to eq(inner_payload)
-      end
-
       it 'leaves the innermost token unverified when the outer layer fails the check' do
         nested = described_class.new(nested_jwt)
-        tokens = nested.verify!(keys: keys)
+        tokens = nested.verify!(keys: keys, claims: { known_crit: ['urn:example:ext'] })
 
         expect { nested.verify_claims!(claims: { known_crit: [] }) }.to raise_error(JWT::InvalidCritError)
         expect { tokens.last.payload }.to raise_error(JWT::TokenError, 'Verify the token claims before accessing the payload')
