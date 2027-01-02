@@ -29,11 +29,20 @@ RSpec.describe JWT::Claims::KnownCrit do
   end
 
   context 'when crit lists only known extensions' do
-    let(:header) { { 'crit' => %w[urn:example:ext1 urn:example:ext2] } }
+    let(:header) { { 'crit' => %w[urn:example:ext1 urn:example:ext2], 'urn:example:ext1' => true, 'urn:example:ext2' => true } }
     let(:known_crits) { %w[urn:example:ext1 urn:example:ext2 urn:example:ext3] }
 
     it 'does not raise an error' do
       expect(verify!).to eq(nil)
+    end
+  end
+
+  context 'when crit lists a known extension that is missing from the header' do
+    let(:header) { { 'crit' => %w[urn:example:ext1 urn:example:ext2], 'urn:example:ext1' => true } }
+    let(:known_crits) { %w[urn:example:ext1 urn:example:ext2] }
+
+    it 'raises JWT::InvalidCritError naming the missing parameter' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header lists parameters missing from the header: urn:example:ext2')
     end
   end
 
@@ -65,10 +74,18 @@ RSpec.describe JWT::Claims::KnownCrit do
   end
 
   context 'when crit lists b64' do
-    let(:header) { { 'crit' => %w[b64] } }
+    let(:header) { { 'crit' => %w[b64], 'b64' => true } }
 
     it 'does not raise an error, because the gem supports b64' do
       expect(verify!).to eq(nil)
+    end
+  end
+
+  context 'when crit lists b64 and the header has no b64 parameter' do
+    let(:header) { { 'crit' => %w[b64] } }
+
+    it 'raises JWT::InvalidCritError' do
+      expect { verify! }.to raise_error(JWT::InvalidCritError, 'Crit header lists parameters missing from the header: b64')
     end
   end
 
@@ -81,7 +98,7 @@ RSpec.describe JWT::Claims::KnownCrit do
   end
 
   context 'when the known extensions are given as symbols' do
-    let(:header) { { 'crit' => %w[ext] } }
+    let(:header) { { 'crit' => %w[ext], 'ext' => true } }
     let(:known_crits) { [:ext] }
 
     it 'does not raise an error' do
